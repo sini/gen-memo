@@ -32,7 +32,7 @@ let
 
   mkScopeWith =
     extra: cv:
-    genScope.buildRoots {
+    genScope.mkRoots {
       kinds = hostKinds;
       parentGraph = genScope.edge {
         from = "child";
@@ -47,7 +47,7 @@ let
         };
       }
       // extra;
-      types = {
+      kindById = {
         parent = "host";
         child = "host";
       }

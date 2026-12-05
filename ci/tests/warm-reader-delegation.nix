@@ -55,7 +55,7 @@ let
   ++ consumers;
   scopeAt =
     edits:
-    genScope.buildRoots {
+    genScope.mkRoots {
       kinds = genScope.mkKinds [ (genScope.mkKind { } "host") ];
       decls =
         builtins.listToAttrs (
@@ -69,7 +69,7 @@ let
           gk.v = 5;
         }
         // edits;
-      types = builtins.listToAttrs (
+      kindById = builtins.listToAttrs (
         map (n: {
           name = n;
           value = "host";

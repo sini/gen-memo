@@ -20,7 +20,7 @@ let
 
   mkScope =
     av: bv:
-    genScope.buildRoots {
+    genScope.mkRoots {
       kinds = hostKinds;
       decls = {
         a = {
@@ -30,7 +30,7 @@ let
           v = bv;
         };
       };
-      types = {
+      kindById = {
         a = "host";
         b = "host";
       };

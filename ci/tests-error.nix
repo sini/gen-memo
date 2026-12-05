@@ -312,10 +312,10 @@ in
       test-an-evalWarm-only-engine-is-refused-by-name-with-its-repair = {
         expr =
           let
-            scope = genScope.buildRoots {
+            scope = genScope.mkRoots {
               kinds = genScope.mkKinds [ (genScope.mkKind { } "host") ];
               decls.n.v = 1;
-              types.n = "host";
+              kindById.n = "host";
             };
             ctx = genScope.foldEquations { } {
               inherit scope;

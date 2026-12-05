@@ -72,13 +72,13 @@ let
 
   scopeFor =
     v:
-    genScope.buildRoots {
+    genScope.mkRoots {
       kinds = hostKinds;
       decls = {
         node.base = v;
         other = { };
       };
-      types = {
+      kindById = {
         node = "host";
         other = "host";
       };

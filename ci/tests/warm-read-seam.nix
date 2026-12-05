@@ -56,13 +56,13 @@ let
   hostKinds = genScope.mkKinds [ (genScope.mkKind { } "host") ];
   scopeAt =
     v:
-    genScope.buildRoots {
+    genScope.mkRoots {
       kinds = hostKinds;
       decls = {
         producer.v = v;
         consumer = { };
       };
-      types = {
+      kindById = {
         producer = "host";
         consumer = "host";
       };
@@ -117,10 +117,10 @@ let
       };
     } "quern")
   ];
-  spawnScope = genScope.buildRoots {
+  spawnScope = genScope.mkRoots {
     kinds = spawnKinds;
     decls.millstone.x = 0;
-    types.millstone = "quern";
+    kindById.millstone = "quern";
   };
   spawnCold = genScope.foldEquations { } {
     scope = spawnScope;

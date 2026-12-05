@@ -38,9 +38,9 @@ let
   ];
   scopeAt =
     edits:
-    genScope.buildRoots {
+    genScope.mkRoots {
       kinds = genScope.mkKinds [ (genScope.mkKind { } "plain") ];
-      types = builtins.listToAttrs (
+      kindById = builtins.listToAttrs (
         map (n: {
           name = n;
           value = "plain";

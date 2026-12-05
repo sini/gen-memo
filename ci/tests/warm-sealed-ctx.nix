@@ -38,13 +38,13 @@ let
   # parity claim below is not a claim about one isolated node.
   mkScope =
     v:
-    genScope.buildRoots {
+    genScope.mkRoots {
       kinds = hostKinds;
       decls = {
         producer.v = v;
         consumer = { };
       };
-      types = {
+      kindById = {
         producer = "host";
         consumer = "host";
       };
@@ -180,9 +180,9 @@ let
   ];
   relScopeAt =
     e:
-    genScope.buildRoots {
+    genScope.mkRoots {
       kinds = relKinds;
-      types = {
+      kindById = {
         h = "fan";
         s = "sp";
         p = "plain";

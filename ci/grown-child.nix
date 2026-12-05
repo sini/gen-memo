@@ -196,7 +196,7 @@ let
       sk.kids = [ "a" ];
     }
     // e;
-  types = {
+  kindById = {
     r = "host";
     n = "host";
     o = "lazy";
@@ -221,8 +221,8 @@ let
   };
   scopeAt =
     e:
-    genScope.buildRoots {
-      inherit kinds types;
+    genScope.mkRoots {
+      inherit kinds kindById;
       decls = declsAt e;
       parentGraph = genScope.overlay (genScope.vertex "r") (
         genScope.edge {

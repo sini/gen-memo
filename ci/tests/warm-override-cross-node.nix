@@ -32,7 +32,7 @@ let
 
   mkScope =
     v:
-    genScope.buildRoots {
+    genScope.mkRoots {
       kinds = hostKinds;
       importGraph = genScope.edge {
         from = "consumer";
@@ -42,7 +42,7 @@ let
         producer.v = v;
         consumer = { };
       };
-      types = {
+      kindById = {
         producer = "host";
         consumer = "host";
       };
