@@ -30,8 +30,8 @@ let
 in
 {
   flake.tests.surface = {
-    # 31 exports. The first 24 arrived with the rebuilder content, unchanged in name — that
-    # migration moved content, not surface. `hashGuarded` / `hashEq` / `hashMoved` are deliberately
+    # 30 exports. The first 23 arrived with the rebuilder content, and the migration kept their
+    # names (`evaluate` arrived as `build`) — that migration moved content, not surface. `hashGuarded` / `hashEq` / `hashMoved` are deliberately
     # NOT here (see lib/hash.nix), and the shadowed `override` definition that the retiring
     # library's fold left unreachable did not travel — the reached one did, so the count was
     # unchanged either way.
