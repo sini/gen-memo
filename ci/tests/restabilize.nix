@@ -8,7 +8,7 @@
   ...
 }:
 let
-  build = opts: genMemo.build opts engine;
+  evaluate = opts: genMemo.evaluate opts engine;
   override = genMemo.override engine;
   restabilize = genMemo.restabilize engine;
   # Curried on the evaluator's bounded-ascent driver, exactly as the three entries above are curried
@@ -182,7 +182,7 @@ let
     let
       c = mkCyclicCase seed;
       ctx =
-        build
+        evaluate
           {
             fixpoint = c.lattices;
           }
@@ -192,7 +192,7 @@ let
           };
       r = restabilize ctx c.changedId c.newDecls;
       oracle =
-        build
+        evaluate
           {
             fixpoint = c.lattices;
           }
@@ -252,7 +252,7 @@ let
   };
   # restabilize ctx: built WITH a fixpoint (acyclic ⇒ all singleton strata).
   chainCtxFix =
-    build
+    evaluate
       {
         fixpoint = acyclicSingletonFixpoint;
       }
@@ -262,7 +262,7 @@ let
         hashOf = chainHashOf;
       };
   # override ctx: the SAME acyclic graph built v1-style (no fixpoint key).
-  chainCtxV1 = build { } {
+  chainCtxV1 = evaluate { } {
     accessor = acyclicChain;
     recompute = chainRecompute;
     hashOf = chainHashOf;
@@ -336,7 +336,7 @@ let
     });
   };
   mixedCtx =
-    build
+    evaluate
       {
         fixpoint = mixedFixpoint;
       }
@@ -369,7 +369,7 @@ let
   };
   mixedRestab = restabilize mixedCtx mixedChangedId mixedNewDecls;
   mixedOracle =
-    build
+    evaluate
       {
         fixpoint = mixedFixpoint;
       }
@@ -401,7 +401,7 @@ let
         mixedAccessor.nodeData id;
   };
   chainDoubleOracle =
-    build
+    evaluate
       {
         fixpoint = mixedFixpoint;
       }

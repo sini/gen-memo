@@ -113,7 +113,7 @@ let
       structEq = a: b: a == b;
 
       # A member with no lattice at all is refused BY NAME before any `lattices.${m}` read: that
-      # read would abort as a missing attribute, which `tryEval` cannot contain. `build` and
+      # read would abort as a missing attribute, which `tryEval` cannot contain. `evaluate` and
       # `restabilize` precheck this themselves, but `runScc` is public and a direct caller does not
       # pass through either.
       undeclaredLattice = prelude.filter (m: !(lattices ? ${m})) M;
@@ -214,7 +214,7 @@ let
   # re-solves ONLY the dependent cone of changedId — acyclic cone strata by
   # recompute-and-splice (== override), cyclic cone strata by `runScc` (per-SCC
   # least fixed point) — reading every non-cone node out of the prior store
-  # (held fixed). Requires `ctx.fixpoint != null` (build with a fixpoint first).
+  # (held fixed). Requires `ctx.fixpoint != null` (evaluate with a fixpoint first).
   # Returns an updated cyclic-capable BuiltCtx: `accessor` is the NEW topology
   # and `fixpoint` is threaded forward UNCHANGED, so restabilize ∘ restabilize
   # stays cyclic-capable.
@@ -354,7 +354,7 @@ let
       inherit (ctx) recompute hashOf;
     in
     if fixpoint == null then
-      throw "gen-memo: restabilize requires ctx.fixpoint (build with a fixpoint param first)"
+      throw "gen-memo: restabilize requires ctx.fixpoint (evaluate with a fixpoint param first)"
     else if missing != [ ] then
       throw "gen-memo: undeclared cyclic node: ${builtins.toJSON undeclaredBlame}"
     else

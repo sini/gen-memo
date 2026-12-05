@@ -10,7 +10,7 @@
 #
 # The engine carries two capabilities and this fold uses both: `foldEquations`, the entry that seals
 # a cold fold and, handed a prior and a decision, the warm one, and `schedule`, which the memo ctx
-# below needs because `build` takes an engine for exactly the same reason this fold does. They are
+# below needs because `evaluate` takes an engine for exactly the same reason this fold does. They are
 # one record because they are one thing — the evaluation environment the caller already has.
 #
 # THE WARM PASS IS SEALED BY THE ENTRY THAT SEALS A COLD ONE. The ctx this fold returns is a plane
@@ -91,7 +91,7 @@
 { prelude, graph, ... }:
 let
   inherit (import ./dirtySet.nix { inherit prelude graph; }) dirtySet;
-  build = (import ./build.nix { inherit prelude graph; }).cores.build;
+  evaluate = (import ./build.nix { inherit prelude graph; }).cores.evaluate;
 
   # The declaration keys whose presence in an edit moves an EDGE rather than a value. The fold below
   # decides reuse from a cone read over the topology as it stands; an edit that reshapes the graph
@@ -273,7 +273,7 @@ let
       # growth path rather than shipped scope: taking it means handing the plane a prior it did not
       # produce, which no instrument here can tell from a matching one, and it may not be taken
       # until one exists.
-      builtCtx' = build { } engine {
+      builtCtx' = evaluate { } engine {
         inherit (sealed) accessor;
         recompute =
           _acc: _store: nid:

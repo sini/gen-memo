@@ -42,7 +42,7 @@
   ...
 }:
 let
-  build = opts: genMemo.build opts engine;
+  evaluate = opts: genMemo.evaluate opts engine;
   override = genMemo.override engine;
   inherit (genMemo) verify;
 
@@ -120,11 +120,11 @@ let
     (a.nodeData id).weight + lib.foldl' (sum: dep: sum + s.${dep}) 0 (a.dependencies id);
   hashOf = v: builtins.hashString "sha256" (builtins.toJSON v);
 
-  uCtx = build { } {
+  uCtx = evaluate { } {
     accessor = unionAcc;
     inherit recompute hashOf;
   };
-  dCtx = build { } {
+  dCtx = evaluate { } {
     accessor = declaredOnlyAcc;
     inherit recompute hashOf;
   };

@@ -45,7 +45,7 @@ let
       c.weight = 100;
     };
   };
-  ctx = genMemo.build { } engine {
+  ctx = genMemo.evaluate { } engine {
     accessor = acc;
     inherit recompute hashOf;
   };
@@ -65,8 +65,8 @@ in
   inherit ctx acc;
 
   options = {
-    build = {
-      door = genMemo.build;
+    evaluate = {
+      door = genMemo.evaluate;
       optional = [ "fixpoint" ];
     };
     why = {
@@ -101,8 +101,8 @@ in
   ];
 
   records = {
-    build = {
-      step = genMemo.build { } engine;
+    evaluate = {
+      step = genMemo.evaluate { } engine;
       required = [
         "accessor"
         "recompute"
@@ -113,7 +113,7 @@ in
         inherit recompute hashOf;
       };
       drop = "hashOf";
-      guardedBy = "build";
+      guardedBy = "evaluate";
     };
 
     identitiesHeld = {

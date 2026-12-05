@@ -75,7 +75,7 @@ let
       changedIdx = 1 + mod (rnd seed 7 7) (nNodes - 1); # 1..nNodes-1
       changedId = nameOf changedIdx;
       # newEdges: a fresh ~1/2 subset of { nj : j < changedIdx } — targeting only
-      # lower indices keeps the new topology acyclic (so the oracle can `build`).
+      # lower indices keeps the new topology acyclic (so the oracle can `evaluate`).
       # A DIFFERENT salt than edgesList so the dep-set genuinely changes.
       newEdges = lib.concatMap (j: lib.optional (mod (rnd seed (changedIdx + 50) j) 2 == 0) (nameOf j)) (
         lib.range 0 (changedIdx - 1)

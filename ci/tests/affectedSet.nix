@@ -11,7 +11,7 @@
   ...
 }:
 let
-  build = opts: genMemo.build opts engine;
+  evaluate = opts: genMemo.evaluate opts engine;
   affectedSet = genMemo.affectedSet engine;
   inherit (genMemo) dirtySet;
 
@@ -44,7 +44,7 @@ let
       };
     };
   };
-  ctx = build { } {
+  ctx = evaluate { } {
     accessor = acc;
     inherit recompute hashOf;
   };
@@ -75,7 +75,7 @@ let
       };
     };
   };
-  collCtx = build { } {
+  collCtx = evaluate { } {
     accessor = collAcc;
     recompute = absRecompute;
     hashOf = hashOf;
@@ -92,7 +92,7 @@ let
       f = { };
     };
   };
-  lambdaCtx = build { } {
+  lambdaCtx = evaluate { } {
     accessor = lambdaAcc;
     recompute = _acc: _s: _id: { fn = x: x + 1; };
     inherit hashOf;
@@ -102,7 +102,7 @@ let
   # ===== cyclic-cone guard (den-hoag-xyme) =====
   # Same 2-SCC {x,y}/producer p/consumer c shape as drivers.nix's/eager.nix's
   # cyclic-cone fixtures, reconstructed locally per this file's own convention.
-  # Built via `fixpoint` (build's STRATIFIED arm) — a bare `build` without one
+  # Built via `fixpoint` (evaluate's STRATIFIED arm) — a bare `evaluate` without one
   # throws unconditionally on ANY cyclic accessor regardless of the edit that
   # follows, which would test nothing about affectedSet's own guard.
   cyclicAcc = fx.mkPlaneAccessor {
@@ -151,7 +151,7 @@ let
     a: s: id:
     lib.foldl' lib.max (a.nodeData id).weight (map (d: s.${d}) (a.dependencies id));
   cyclicCtx =
-    build
+    evaluate
       {
         fixpoint = {
           lattices = lib.genAttrs cyclicIds (_: {

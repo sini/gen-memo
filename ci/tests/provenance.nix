@@ -17,7 +17,7 @@
   ...
 }:
 let
-  build = opts: genMemo.build opts engine;
+  evaluate = opts: genMemo.evaluate opts engine;
   inherit (genMemo)
     support
     why
@@ -31,7 +31,7 @@ let
   hashOf = v: builtins.hashString "sha256" (builtins.toJSON v);
   mkCtx =
     accessor:
-    build { } {
+    evaluate { } {
       inherit accessor;
       recompute =
         _a: _s: id:
@@ -60,7 +60,7 @@ let
       g = { };
     };
   };
-  lambdaCtx = build { } {
+  lambdaCtx = evaluate { } {
     accessor = lambdaAcc;
     recompute =
       _a: _s: id:
@@ -75,7 +75,7 @@ let
     seed:
     let
       c = mkCase seed;
-      ctx = build { } {
+      ctx = evaluate { } {
         accessor = c.acc;
         inherit (c) recompute hashOf;
       };

@@ -307,7 +307,7 @@ let
     variant:
     let
       store =
-        (genMemo.build { } engine {
+        (genMemo.evaluate { } engine {
           inherit (foldAt variant { }) accessor;
           recompute =
             acc': _store: id:

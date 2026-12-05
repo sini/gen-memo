@@ -117,7 +117,7 @@ none — a test, an example — hands the reference scheduler, which ships outsi
 let
   engine = import "${genMemo-src}/reference/schedule.nix" { prelude = gen-prelude.lib; };
 
-  ctx = genMemo.build { } engine {
+  ctx = genMemo.evaluate { } engine {
     accessor = someGraphAccessor;          # the topology oracle
     recompute = acc: store: id: /* … */;   # the node-eval
     hashOf = v: builtins.hashString "sha256" (builtins.toJSON v);
@@ -167,7 +167,7 @@ simplest repair is to seal it through `foldEquations`.
 
 ## API Reference
 
-31 exports, in seven groups.
+30 exports, in seven groups.
 
 **The argument grammar.** Options come first, as one closed set; operands follow, positional, with
 configuration first and the subject last; a record is kept only where its fields have no order among
@@ -177,7 +177,7 @@ by name, catchably, where that step is applied, and its field contract is publis
 The reshaped call shapes:
 
 ```nix
-build { fixpoint ? null; } engine { accessor; recompute; hashOf; }
+evaluate { fixpoint ? null; } engine { accessor; recompute; hashOf; }
 why / whyNot { cutoffs ? { }; } ctx changedId id
 whyFor / whyNotFor { cutoffs ? { }; } ctx changedId    # then id, once per node
 needsEval { trace; coneSet; newHashOf; accessor'; } changedId id
@@ -193,7 +193,7 @@ warmTrace edited decision
 ```
 
 **Which exports take the engine.** Every operation that reaches a store takes it as its FIRST
-operand (`build` after its options): `build`, `override`, `propagate`, `force`, `forceCtx`, `retract`, `applyEdgeDelta`,
+operand (`evaluate` after its options): `evaluate`, `override`, `propagate`, `force`, `forceCtx`, `retract`, `applyEdgeDelta`,
 `affectedSet`, `restabilize`, `propagateEager`, and the two warm folds. The rest — the pure queries,
 the strategy predicates, the two observations, `applyDelta`, `batch`, `runScc`, `mkAccessor` — do
 not, because they populate no store.
@@ -202,7 +202,7 @@ not, because they populate no store.
 
 | Export        | What it does                                                                                                                                                                                                                                                                     |
 | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `build`       | Full evaluation into a store and a verifying trace, the store populated by the engine handed in. Pre-checks acyclicity and throws a *located*, `tryEval`-catchable blame on a cycle. With a `fixpoint` argument it relaxes the check and solves stratified over the condensation |
+| `evaluate`    | Full evaluation into a store and a verifying trace, the store populated by the engine handed in. Pre-checks acyclicity and throws a *located*, `tryEval`-catchable blame on a cycle. With a `fixpoint` argument it relaxes the check and solves stratified over the condensation |
 | `needsEval`   | Whether a node must be recomputed, before any cutoff                                                                                                                                                                                                                             |
 | `earlyCutoff` | Whether a recomputed value's hash moved, after recompute                                                                                                                                                                                                                         |
 | `verify`      | Whether a node's trace is still valid — deps unchanged and all dep hashes clean                                                                                                                                                                                                  |
@@ -212,11 +212,11 @@ are not the same predicate under three names.
 
 **Cones**
 
-| Export                  | What it does                                                                   |
-| ----------------------- | ------------------------------------------------------------------------------ |
-| `affected` / `impactOf` | The dependent cone of one id                                                   |
-| `dirtySet`              | The cheap over-approximation: changed ids together with their cones            |
-| `affectedSet`           | The exact subset whose hash actually moved, post-filtered from the propagation |
+| Export        | What it does                                                                   |
+| ------------- | ------------------------------------------------------------------------------ |
+| `affected`    | The dependent cone of one id                                                   |
+| `dirtySet`    | The cheap over-approximation: changed ids together with their cones            |
+| `affectedSet` | The exact subset whose hash actually moved, post-filtered from the propagation |
 
 **Change and propagate**
 

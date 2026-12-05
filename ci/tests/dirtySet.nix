@@ -7,12 +7,12 @@
   ...
 }:
 let
-  build = opts: genMemo.build opts engine;
+  evaluate = opts: genMemo.evaluate opts engine;
   inherit (genMemo) dirtySet affected;
 
   mkCtx =
     accessor:
-    build { } {
+    evaluate { } {
       inherit accessor;
       recompute =
         _a: _s: id:

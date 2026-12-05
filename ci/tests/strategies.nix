@@ -7,7 +7,7 @@
   ...
 }:
 let
-  build = opts: genMemo.build opts engine;
+  evaluate = opts: genMemo.evaluate opts engine;
   inherit (genMemo)
     verify
     earlyCutoff
@@ -43,7 +43,7 @@ let
       };
     };
   };
-  ctx = build { } {
+  ctx = evaluate { } {
     accessor = acc;
     inherit recompute hashOf;
   };
@@ -71,7 +71,7 @@ let
       f = { };
     };
   };
-  lambdaCtx = build { } {
+  lambdaCtx = evaluate { } {
     accessor = lambdaAcc;
     recompute = _acc: _s: _id: { fn = x: x + 1; };
     inherit hashOf;

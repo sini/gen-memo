@@ -9,14 +9,14 @@
 # NOTHING IS CLEAN, compared on the image the plane's own admission projection produces wherever
 # the output holds a derivation (keyed by its drvPath, its own attributes beside the key), and on
 # the value otherwise — the comparator below carries why that image and not a bare drvPath string. Forcing the decision to
-# nothing-is-clean is what `build` over the changed accessor already is — it consults no prior and
+# nothing-is-clean is what `evaluate` over the changed accessor already is — it consults no prior and
 # recomputes every node — so the cold arm is the decision REMOVED rather than a second
 # implementation of it.
 #
 # WHAT THIS INSTRUMENT PRESUMES RATHER THAN ESTABLISHES: a matching prior. "The same input
 # evaluated twice" fixes the PROGRAM across the two runs; it does not check that the warm arm's
 # prior came from that program. Here nothing else is possible — the prior is the same evaluation's
-# own `build` result, so the presumption holds BY CONSTRUCTION and not by this instrument. Were a
+# own `evaluate` result, so the presumption holds BY CONSTRUCTION and not by this instrument. Were a
 # prior ever to arrive as an input, this instrument would still not see a mismatched one, and a
 # prior-provenance instrument would be owed before that step could be taken.
 #
@@ -57,7 +57,7 @@
   ...
 }:
 let
-  build = opts: genMemo.build opts engine;
+  evaluate = opts: genMemo.evaluate opts engine;
   override = genMemo.override engine;
   propagate = genMemo.propagate engine;
   propagateEager = genMemo.propagateEager engine;
@@ -198,10 +198,10 @@ let
       warmOf,
     }:
     let
-      ctx = build { } {
+      ctx = evaluate { } {
         inherit accessor recompute hashOf;
       };
-      cold = build { } {
+      cold = evaluate { } {
         accessor = changedAccessor accessor changedId newDecls;
         inherit recompute hashOf;
       };
@@ -229,13 +229,13 @@ let
   valueArgs = editArgs valueRecompute;
   drvArgs = editArgs drvPathRecompute;
 
-  drvValueCtx = build { } {
+  drvValueCtx = evaluate { } {
     accessor = fleetAcc;
     recompute = drvValueRecompute;
     inherit hashOf;
   };
   drvValueWarm = override drvValueCtx "shared" { w = 100; };
-  drvValueCold = build { } {
+  drvValueCold = evaluate { } {
     accessor = changedAccessor fleetAcc "shared" { w = 100; };
     recompute = drvValueRecompute;
     inherit hashOf;
@@ -363,7 +363,7 @@ in
     test-parity-derivation-edit-moves-identities = {
       expr =
         let
-          base = build { } {
+          base = evaluate { } {
             accessor = fleetAcc;
             recompute = drvPathRecompute;
             inherit hashOf;
@@ -384,7 +384,7 @@ in
       expr =
         let
           ctx =
-            build
+            evaluate
               {
                 fixpoint = latticeFor;
               }
@@ -395,7 +395,7 @@ in
               };
           warm = restabilize ctx "r" { w = 30; };
           cold =
-            build
+            evaluate
               {
                 fixpoint = latticeFor;
               }
@@ -416,7 +416,7 @@ in
     test-parity-instrument-discriminates = {
       expr =
         let
-          ctx = build { } {
+          ctx = evaluate { } {
             accessor = fleetAcc;
             recompute = valueRecompute;
             inherit hashOf;

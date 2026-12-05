@@ -8,7 +8,7 @@
   ...
 }:
 let
-  build = opts: genMemo.build opts engine;
+  evaluate = opts: genMemo.evaluate opts engine;
   override = genMemo.override engine;
   affectedSet = genMemo.affectedSet engine;
   inherit (genMemo) dirtySet;
@@ -19,12 +19,12 @@ let
     seed:
     let
       c = mkCase seed;
-      ctx = build { } {
+      ctx = evaluate { } {
         accessor = c.acc;
         inherit (c) recompute hashOf;
       };
       overridden = override ctx c.changedId c.newDecls;
-      oracle = build { } {
+      oracle = evaluate { } {
         accessor = c.acc';
         inherit (c) recompute hashOf;
       };
@@ -39,7 +39,7 @@ let
     seed:
     let
       c = mkCase seed;
-      ctx = build { } {
+      ctx = evaluate { } {
         accessor = c.acc;
         inherit (c) recompute hashOf;
       };
@@ -69,7 +69,7 @@ let
       };
     };
   };
-  collisionCtx = build { } {
+  collisionCtx = evaluate { } {
     accessor = collisionAcc;
     recompute = absRecompute;
     hashOf = absHashOf;
@@ -116,7 +116,7 @@ let
   };
   # recompute reads NO deps (pure abs of own weight) so c's revalue can't move b/a's
   # input — b/a stay clean and the gate must reuse them.
-  collisionChainCtx = build { } {
+  collisionChainCtx = evaluate { } {
     accessor = collisionChainAcc;
     recompute = absRecompute;
     hashOf = absHashOf;
@@ -138,7 +138,7 @@ let
   poisonChainIsReal =
     !(builtins.tryEval (
       builtins.deepSeq
-        (build { } {
+        (evaluate { } {
           accessor = collisionChainAcc;
           recompute = poisonUpper;
           hashOf = absHashOf;
@@ -179,7 +179,7 @@ let
       };
     };
   };
-  pinCtx = build { } {
+  pinCtx = evaluate { } {
     accessor = pinAcc;
     recompute = pinRecompute;
     hashOf = pinHashOf;
@@ -196,7 +196,7 @@ let
 
   # chained: c:=200 then c:=300, vs a from-scratch build with c=300.
   ovCC = override ovC "c" { weight = 300; };
-  oracle300 = build { } {
+  oracle300 = evaluate { } {
     accessor = pinAcc // {
       nodeData = id: if id == "c" then { weight = 300; } else pinAcc.nodeData id;
     };
@@ -231,7 +231,7 @@ let
       };
     };
   };
-  fanCtx = build { } {
+  fanCtx = evaluate { } {
     accessor = fanAcc;
     recompute = pinRecompute;
     hashOf = pinHashOf;
@@ -243,7 +243,7 @@ let
   soundOn =
     accessor: changedId: newDecls:
     let
-      c = build { } {
+      c = evaluate { } {
         inherit accessor;
         recompute = pinRecompute;
         hashOf = pinHashOf;
@@ -252,7 +252,7 @@ let
       acc' = accessor // {
         nodeData = id: if id == changedId then newDecls else accessor.nodeData id;
       };
-      oracle = build { } {
+      oracle = evaluate { } {
         accessor = acc';
         recompute = pinRecompute;
         hashOf = pinHashOf;
@@ -301,7 +301,7 @@ let
       };
     };
   };
-  wideDiamondCtx = build { } {
+  wideDiamondCtx = evaluate { } {
     accessor = wideDiamond;
     recompute = pinRecompute;
     hashOf = pinHashOf;

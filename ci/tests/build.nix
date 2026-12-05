@@ -7,7 +7,7 @@
   ...
 }:
 let
-  build = opts: genMemo.build opts engine;
+  evaluate = opts: genMemo.evaluate opts engine;
   override = genMemo.override engine;
 
   # a depends on b depends on c (edges a=["b"], b=["c"], c=[]) — consumer→producer.
@@ -46,7 +46,7 @@ let
 
   hashOf = v: builtins.hashString "sha256" (builtins.toJSON v);
 
-  ctx = build { } {
+  ctx = evaluate { } {
     inherit accessor recompute hashOf;
   };
 
@@ -60,7 +60,7 @@ let
       g = { };
     };
   };
-  lambdaCtx = build { } {
+  lambdaCtx = evaluate { } {
     accessor = lambdaAccessor;
     recompute =
       _acc: _s: id:
@@ -107,7 +107,7 @@ let
     else
       # consumer reads the hashable `tag` of its function-bearing dep.
       100 + s.fnode.tag;
-  fnCtx = build { } {
+  fnCtx = evaluate { } {
     accessor = fnAccessor;
     recompute = fnRecompute;
     inherit hashOf;
@@ -118,7 +118,7 @@ let
   fnAcc' = fnAccessor // {
     nodeData = id: if id == "fnode" then { tag = 5; } else fnAccessor.nodeData id;
   };
-  fnOracle = build { } {
+  fnOracle = evaluate { } {
     accessor = fnAcc';
     recompute = fnRecompute;
     inherit hashOf;
@@ -217,7 +217,7 @@ let
   };
 
   twoSccCtx =
-    build
+    evaluate
       {
         fixpoint = maxLattices;
       }
@@ -324,7 +324,7 @@ in
     test-cycle-throws-catchable = {
       expr =
         (builtins.tryEval (
-          build { } {
+          evaluate { } {
             accessor = cyclic;
             inherit recompute hashOf;
           }
@@ -355,7 +355,7 @@ in
     # 1. ABSENT fixpoint field is the real v1 path: hand-computed chain store.
     test-fixpoint-absent-is-v1-store = {
       expr =
-        (build { } {
+        (evaluate { } {
           accessor = acyclicAcc;
           inherit recompute hashOf;
         }).store;
@@ -370,7 +370,7 @@ in
     #    (relaxed precheck passes: cycles == [] ⊆ {}).
     test-fixpoint-empty-lattices-equals-v1 = {
       expr =
-        (build
+        (evaluate
           {
             fixpoint = {
               lattices = { };
@@ -380,7 +380,7 @@ in
             accessor = acyclicAcc;
             inherit recompute hashOf;
           }
-        ).store == (build { } {
+        ).store == (evaluate { } {
           accessor = acyclicAcc;
           inherit recompute hashOf;
         }).store;
@@ -392,7 +392,7 @@ in
     test-fixpoint-null-still-throws-on-cycle = {
       expr =
         (builtins.tryEval (
-          builtins.deepSeq (build { } {
+          builtins.deepSeq (evaluate { } {
             accessor = cyclic;
             inherit recompute hashOf;
           }) true
@@ -469,7 +469,7 @@ in
     test-fixpoint-undeclared-cyclic-throws = {
       expr =
         (builtins.tryEval (
-          builtins.deepSeq (build
+          builtins.deepSeq (evaluate
             {
               fixpoint = {
                 lattices = { };

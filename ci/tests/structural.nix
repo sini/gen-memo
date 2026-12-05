@@ -16,7 +16,7 @@
   ...
 }:
 let
-  build = opts: genMemo.build opts engine;
+  evaluate = opts: genMemo.evaluate opts engine;
   override = genMemo.override engine;
   retract = genMemo.retract engine;
   applyEdgeDelta = genMemo.applyEdgeDelta engine;
@@ -51,7 +51,7 @@ let
       };
     };
   };
-  chainCtx = build { } {
+  chainCtx = evaluate { } {
     accessor = chainAcc;
     inherit recompute hashOf;
   };
@@ -95,7 +95,7 @@ let
     nodeData = id: npNodeData.${id} or { };
     parent = _id: null;
   };
-  npCtx = build { } {
+  npCtx = evaluate { } {
     accessor = npAccessor;
     inherit recompute hashOf;
   };
@@ -166,7 +166,7 @@ let
       };
     };
   };
-  chainOracle = build { } {
+  chainOracle = evaluate { } {
     accessor = chainOracleAcc;
     inherit recompute hashOf;
   };
@@ -179,12 +179,12 @@ let
     seed:
     let
       c = mkStructuralCase seed;
-      ctx = build { } {
+      ctx = evaluate { } {
         accessor = c.acc;
         inherit (c) recompute hashOf;
       };
       delta = applyEdgeDelta ctx c.changedId c.newEdges;
-      oracle = build { } {
+      oracle = evaluate { } {
         accessor = c.accEdge;
         inherit (c) recompute hashOf;
       };
@@ -198,12 +198,12 @@ let
     seed:
     let
       c = mkStructuralCase seed;
-      ctx = build { } {
+      ctx = evaluate { } {
         accessor = c.acc;
         inherit (c) recompute hashOf;
       };
       r = retract ctx c.deadId "recompute-without";
-      oracle = build { } {
+      oracle = evaluate { } {
         accessor = c.accRetract;
         inherit (c) recompute hashOf;
       };
@@ -213,7 +213,7 @@ let
 
   # ===== cyclic-domain guard (den-hoag-xyme) ===================================
   # Same 2-SCC {x,y}/producer p/consumer c shape used elsewhere this session.
-  # Built via `fixpoint` (build's STRATIFIED arm) — a bare `build` without one
+  # Built via `fixpoint` (evaluate's STRATIFIED arm) — a bare `evaluate` without one
   # throws unconditionally on ANY cyclic accessor regardless of the edit tested.
   cyclicAcc = fx.mkPlaneAccessor {
     edges = [
@@ -245,7 +245,7 @@ let
     a: s: id:
     lib.foldl' lib.max (a.nodeData id).weight (map (d: s.${d}) (a.dependencies id));
   cyclicCtx =
-    build
+    evaluate
       {
         fixpoint = {
           lattices =
@@ -310,7 +310,7 @@ let
     };
   };
   qCtx =
-    build
+    evaluate
       {
         fixpoint = {
           lattices =

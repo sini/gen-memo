@@ -19,7 +19,7 @@
   ...
 }:
 let
-  build = opts: genMemo.build opts engine;
+  evaluate = opts: genMemo.evaluate opts engine;
   propagateEager = genMemo.propagateEager engine;
   # `propagate` is here as the RED ARM of the hash-poison pair below — the axis on which the
   # two drivers actually differ — not as a subject of this suite.
@@ -31,7 +31,7 @@ let
   # ctxOf: build a BuiltCtx from a fixture-shaped { accessor; recompute; hashOf; }.
   ctxOf =
     fx:
-    build { } {
+    evaluate { } {
       accessor = fx.accessor;
       inherit (fx) recompute hashOf;
     };
@@ -47,7 +47,7 @@ let
   # oracle: from-scratch ground truth store for the CHANGED accessor.
   oracle =
     fx: changes:
-    (build { } {
+    (evaluate { } {
       accessor = withChange fx.accessor changes;
       inherit (fx) recompute hashOf;
     }).store;
@@ -201,7 +201,7 @@ let
   poisonIsReal =
     !(builtins.tryEval (
       builtins.deepSeq
-        (build { } {
+        (evaluate { } {
           accessor = withChange deepAcc deepChanges;
           recompute = poisonTail;
           inherit hashOf;
@@ -296,7 +296,7 @@ let
     seed:
     let
       c = mkCase seed;
-      ctx = build { } {
+      ctx = evaluate { } {
         accessor = c.acc;
         inherit (c) recompute hashOf;
       };
@@ -304,7 +304,7 @@ let
         ${c.changedId} = c.newDecls;
       };
       oracleStore =
-        (build { } {
+        (evaluate { } {
           accessor = c.acc';
           inherit (c) recompute hashOf;
         }).store;
@@ -394,7 +394,7 @@ let
   joinPoisonIsReal =
     !(builtins.tryEval (
       builtins.deepSeq
-        (build { } {
+        (evaluate { } {
           accessor = withChange joinAcc joinChanges;
           recompute = joinPoison;
           inherit hashOf;
@@ -441,7 +441,7 @@ let
       c.weight = 0;
     };
   };
-  # NOT built via `ctxOf`/`build` without a fixpoint: that path is the ACYCLIC
+  # NOT built via `ctxOf`/`evaluate` without a fixpoint: that path is the ACYCLIC
   # arm and throws unconditionally on ANY cyclic accessor, regardless of which
   # edit follows (lib/build.nix's `cyclic != []` precheck is unconditional on
   # the whole ctx, not scoped to a cone) — a bare `ctxOf` here would make every
@@ -457,7 +457,7 @@ let
     a: s: id:
     lib.foldl' lib.max (a.nodeData id).weight (map (d: s.${d}) (a.dependencies id));
   cyclicCtx =
-    build
+    evaluate
       {
         fixpoint = {
           lattices = lib.genAttrs [ "p" "x" "y" "c" ] (_: {
@@ -567,7 +567,7 @@ let
   hostsRecomputed =
     mkS:
     let
-      ctx = build { } {
+      ctx = evaluate { } {
         accessor = hostsAcc;
         recompute = hostsRecompute mkS false;
         inherit hashOf;

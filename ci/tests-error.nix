@@ -202,7 +202,7 @@ let
     };
   };
   # ── THE THIRD REFUSAL (den-hoag-8iw8): a DIRECT caller that supplies no lattice for member `b`.
-  # `build`'s own precheck never reaches `runScc` with an undeclared member, but `runScc` is public,
+  # `evaluate`'s own precheck never reaches `runScc` with an undeclared member, but `runScc` is public,
   # and without its own guard the first `lattices.${m}` read aborts with `attribute 'b' missing`,
   # which `tryEval` cannot contain. Same accessor and SCC as above, `a`'s lattice complete.
   undeclaredLatticeRun = runScc {

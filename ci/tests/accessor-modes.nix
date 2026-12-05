@@ -28,7 +28,7 @@
   ...
 }:
 let
-  build = opts: genMemo.build opts engine;
+  evaluate = opts: genMemo.evaluate opts engine;
   applyEdgeDelta = genMemo.applyEdgeDelta engine;
   inherit (genMemo) why whyFor;
 
@@ -107,7 +107,7 @@ let
 
   ctxOf =
     deps:
-    build { } {
+    evaluate { } {
       accessor = mkAcc deps;
       inherit recompute hashOf;
     };

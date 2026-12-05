@@ -1,4 +1,4 @@
-# build — full evaluation into a flat relocatable store + a verifying trace.
+# evaluate — full evaluation into a flat relocatable store + a verifying trace.
 #
 # The store is FLAT and RELOCATABLE — an id-keyed map of plain values rather than
 # thunks closed over an evaluation — and that is THIS LIBRARY'S OWN claim about
@@ -16,7 +16,7 @@
 # passed into the caller's `recompute` — would make the plane produce values rather
 # than decide about them, which is the one thing a decision layer may not do, and it
 # would stand a second scheduler beside the evaluator's in a design whose premise is
-# that Nix's laziness already is the scheduler. So `build` takes the engine and CALLS
+# that Nix's laziness already is the scheduler. So `evaluate` takes the engine and CALLS
 # it, supplying the domain, the base and a decision, exactly as the warm fold takes
 # `foldEquations` and calls that. A caller of an evaluator is not an evaluator.
 #
@@ -62,36 +62,36 @@ let
   runScc = (import ./restabilize.nix { inherit prelude graph; }).cores.runScc;
   inherit (import ./graph-view.nix { }) graphView;
 
-  # `build { fixpoint ? null; } engine { accessor; recompute; hashOf; }` (den-hoag-7gp66 P2, R7).
-  # The option is one closed set, first, checked when `build opts` is formed. The three operands stay
+  # `evaluate { fixpoint ? null; } engine { accessor; recompute; hashOf; }` (den-hoag-7gp66 P2, R7).
+  # The option is one closed set, first, checked when `evaluate opts` is formed. The three operands stay
   # ONE required-argument record (R7 (a)): the accessor is the subject, and the two caller functions
   # beside it — the node computation and the content hash — are two roles of one sort with no order
   # between them, so a positional order would be an arbitrary one to remember. The record is a door
   # too (open, R5), guarded against the options step (`optionsStep`): `fixpoint` given on the record
   # instead is refused by name rather than silently dropped. Both specs are bound once, here.
-  # `cores.build` is the unchecked core this library's own callers use.
-  buildOptions = prelude.door {
-    name = "gen-memo.build";
+  # `cores.evaluate` is the unchecked core this library's own callers use.
+  evaluateOptions = prelude.door {
+    name = "gen-memo.evaluate";
     next = {
       positional = "engine";
-      next = buildOperandsSpec;
+      next = evaluateOperandsSpec;
     };
     optional = [ "fixpoint" ];
   };
-  buildOperandsSpec = {
-    name = "gen-memo.build";
+  evaluateOperandsSpec = {
+    name = "gen-memo.evaluate";
     required = [
       "accessor"
       "recompute"
       "hashOf"
     ];
     open = true;
-    optionsStep = build;
+    optionsStep = evaluate;
   };
-  buildOperands = prelude.door buildOperandsSpec;
-  build = buildOptions (o: engine: buildOperands (buildCore o engine));
+  evaluateOperands = prelude.door evaluateOperandsSpec;
+  evaluate = evaluateOptions (o: engine: evaluateOperands (evaluateCore o engine));
 
-  buildCore =
+  evaluateCore =
     o: engine: args:
     let
       inherit (args) accessor recompute hashOf;
@@ -242,6 +242,6 @@ let
     if fixpoint == null then acyclic else stratified;
 in
 {
-  inherit build;
-  cores.build = buildCore;
+  inherit evaluate;
+  cores.evaluate = evaluateCore;
 }

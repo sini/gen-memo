@@ -24,7 +24,7 @@
   ...
 }:
 let
-  inherit (genMemo) warmOverride build;
+  inherit (genMemo) warmOverride evaluate;
   refuses = v: !(builtins.tryEval (builtins.deepSeq v v)).success;
   contractedFor =
     scope: rel:
@@ -131,7 +131,7 @@ let
   spawnWarm = warmOverride engine spawnCold "millstone" { x = 1; };
   storeOf =
     acc:
-    (build { } engine {
+    (evaluate { } engine {
       accessor = acc;
       recompute =
         acc': _store: id:

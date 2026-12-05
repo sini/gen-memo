@@ -15,7 +15,7 @@
   ...
 }:
 let
-  build = opts: genMemo.build opts engine;
+  evaluate = opts: genMemo.evaluate opts engine;
   override = genMemo.override engine;
   propagate = genMemo.propagate engine;
   force = genMemo.force engine;
@@ -51,7 +51,7 @@ let
       };
     };
   };
-  chainCtx = build { } {
+  chainCtx = evaluate { } {
     accessor = chainAcc;
     inherit recompute hashOf;
   };
@@ -143,7 +143,7 @@ let
     seed:
     let
       c = mkCase seed;
-      ctx = build { } {
+      ctx = evaluate { } {
         accessor = c.acc;
         inherit (c) recompute hashOf;
       };
@@ -175,7 +175,7 @@ let
           else
             c.acc.nodeData id;
       };
-      oracle = build { } {
+      oracle = evaluate { } {
         accessor = acc'';
         inherit (c) recompute hashOf;
       };
@@ -228,7 +228,7 @@ let
       };
     };
   };
-  diamondCtx = build { } {
+  diamondCtx = evaluate { } {
     accessor = wideDiamond;
     inherit recompute hashOf;
   };
@@ -248,7 +248,7 @@ let
       }
     ]
   );
-  overlapOracle = build { } {
+  overlapOracle = evaluate { } {
     accessor = wideDiamond // {
       nodeData =
         id:
@@ -329,7 +329,7 @@ let
     lib.foldl' lib.max (a.nodeData id).weight (map (d: s.${d}) (a.dependencies id));
   cyclicHashOf = v: builtins.hashString "sha256" (builtins.toJSON v);
   cyclicCtx =
-    build
+    evaluate
       {
         fixpoint = {
           lattices = lib.genAttrs cyclicIds (_: {

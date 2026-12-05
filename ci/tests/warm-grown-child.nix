@@ -19,7 +19,7 @@
 # AE IS THE RECORDED PRICE. Its attribute instances are acyclic, but no node-level relation is both
 # sound and acyclic: an edit to `zb` must reach `r2b`, and an edit to `r2b` moves the child `zb`
 # reads. The relation carries the cycle, the warm plane serves AE fresh, and the acyclic consumers
-# (`build` here) refuse it by name, catchably, rather than serve a stale value. The message is pinned
+# (`evaluate` here) refuse it by name, catchably, rather than serve a stale value. The message is pinned
 # in `ci/tests-error.nix`.
 {
   graph,
@@ -208,7 +208,7 @@ in
       );
       expected = fresh;
     };
-    # Host reads child, child reads host, and both: each relation is acyclic and `build` accepts it.
+    # Host reads child, child reads host, and both: each relation is acyclic and `evaluate` accepts it.
     test-W14-build-accepts-every-in-unit-read = {
       expr = {
         hr = builds [ "hr" ];
@@ -342,7 +342,7 @@ in
         ];
       };
     };
-    # AE: the warm plane serves it fresh, and `build` refuses the cyclic relation catchably.
+    # AE: the warm plane serves it fresh, and `evaluate` refuses the cyclic relation catchably.
     test-AE-the-warm-plane-serves-a-cross-unit-cycle-fresh = {
       expr = parity (
         moves [ "ae" ] { r2b.defs = [ { s = 2; } ]; } [

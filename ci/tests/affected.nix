@@ -6,11 +6,11 @@
   ...
 }:
 let
-  build = opts: genMemo.build opts engine;
-  inherit (genMemo) affected impactOf;
+  evaluate = opts: genMemo.evaluate opts engine;
+  inherit (genMemo) affected;
 
   # chain: a->b->c->d (edges a=["b"], …) — a depends on b depends on c depends on d.
-  ctx = build { } {
+  ctx = evaluate { } {
     accessor = (fx.planeOf graph.fixtures.chain);
     recompute =
       _acc: _s: id:
@@ -38,11 +38,6 @@ in
     test-affected-root = {
       expr = affected ctx "a";
       expected = [ ];
-    };
-    # impactOf is an alias for affected.
-    test-impactOf-alias = {
-      expr = impactOf ctx "d";
-      expected = affected ctx "d";
     };
   };
 }

@@ -65,7 +65,7 @@ inside the plane is what would make it the plane's; being handed it at the call 
 caller's. `test-plane-does-not-import-the-reference-scheduler` scans the path, with the library's
 real `./hash.nix` imports as its live control.
 
-★ **AND THE ENGINE IS NOT STORED ON THE CONTEXT.** It is supplied at every entry — `build { } engine { … }`, `override engine ctx …` — and appears in no returned record, so nothing the plane carries
+★ **AND THE ENGINE IS NOT STORED ON THE CONTEXT.** It is supplied at every entry — `evaluate { } engine { … }`, `override engine ctx …` — and appears in no returned record, so nothing the plane carries
 forward is an evaluator. The reference scheduler ships at `reference/schedule.nix`, deliberately
 outside `lib/`: `lib/` does not import it, `lib/default.nix` does not fold it in, and a caller with
 a real evaluator hands that instead.
@@ -137,12 +137,12 @@ defaults resolve `prelude` and `graph` from `ci/flake.lock`, never the root `fla
 repository's own `ci/flake.lock` is one where `gen-prelude`'s node key (`gen-prelude_4`) differs
 from the literal label, so the resolver walks the `follows` path rather than indexing by label.
 
-**31 exports, in seven groups.**
+**30 exports, in seven groups.**
 
 ★ **TWELVE OF THEM TAKE THE ENGINE FIRST**, because they reach a store and the plane populates none
-of its own: `build` · `affectedSet` · `propagate` · `override` · `force` · `forceCtx` · `retract` ·
+of its own: `evaluate` · `affectedSet` · `propagate` · `override` · `force` · `forceCtx` · `retract` ·
 `applyEdgeDelta` · `warmOverride` · `warmResolve` · `restabilize` · `propagateEager`. The last two
-joined the list when their folds were re-expressed over `engine.schedule`. The other nineteen do not
+joined the list when their folds were re-expressed over `engine.schedule`. The other eighteen do not
 — they populate nothing. `applyDelta`, `batch` and `runScc` are in the second list deliberately: the
 first two only rewrite data, and `runScc` drives its own accumulator rather than a store fix, which
 is the residue named above rather than a reason it is exempt.
@@ -153,8 +153,8 @@ provenance duals had landed in the library and never reached this row.
 
 | Group                    | Exports                                                                                            |
 | ------------------------ | -------------------------------------------------------------------------------------------------- |
-| Build and reuse decision | `build` · `needsEval` · `earlyCutoff` · `verify`                                                   |
-| Cones                    | `affected` · `impactOf` · `dirtySet` · `affectedSet`                                               |
+| Build and reuse decision | `evaluate` · `needsEval` · `earlyCutoff` · `verify`                                                |
+| Cones                    | `affected` · `dirtySet` · `affectedSet`                                                            |
 | Change and propagate     | `applyDelta` · `batch` · `propagate` · `override` · `force` · `forceCtx` · `propagateEager`        |
 | Topology change          | `mkAccessor` · `retract` · `applyEdgeDelta`                                                        |
 | Cycles and provenance    | `runScc` · `restabilize` · `support` · `supportDirect` · `why` · `whyNot` · `whyFor` · `whyNotFor` |
@@ -203,7 +203,7 @@ library's surface silently.
 
 | Task                                                                      | Reach for                                                                                                                                                                                                                                                                                                                                          |
 | ------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Full evaluation into a store and trace                                    | `build { fixpoint ? null; } engine { accessor; recompute; hashOf; }` — `lib/build.nix`. `fixpoint` switches on the cyclic path. `engine.schedule` populates the store; `reference/schedule.nix` is the one to hand in when the caller has no evaluator                                                                                             |
+| Full evaluation into a store and trace                                    | `evaluate { fixpoint ? null; } engine { accessor; recompute; hashOf; }` — `lib/build.nix`. `fixpoint` switches on the cyclic path. `engine.schedule` populates the store; `reference/schedule.nix` is the one to hand in when the caller has no evaluator                                                                                          |
 | Re-evaluate after a data change                                           | `override engine ctx id newDecls` (`lib/drivers.nix`, the fused propagate-after-applyDelta). Cyclic graphs: `restabilize`                                                                                                                                                                                                                          |
 | Re-evaluate after a localized, cut-heavy edit                             | `propagateEager engine ctx changes` — `lib/eager.nix`. Opt-in; `propagate` stays the general default                                                                                                                                                                                                                                               |
 | Change the topology                                                       | `retract engine ctx …` / `applyEdgeDelta engine ctx …` — `lib/structural.nix`. `override` is data-change only and cannot express it                                                                                                                                                                                                                |
@@ -386,7 +386,7 @@ nix eval --json .#lib --apply builtins.attrNames
 Current output (verbatim):
 
 ```json
-["affected","affectedSet","applyDelta","applyEdgeDelta","batch","build","dirtySet","earlyCutoff","force","forceCtx","impactOf","mkAccessor","needsEval","override","propagate","propagateEager","restabilize","retract","runScc","support","supportDirect","verify","warmAdmits","warmDecision","warmOverride","warmResolve","warmTrace","why","whyFor","whyNot","whyNotFor"]
+["affected","affectedSet","applyDelta","applyEdgeDelta","batch","dirtySet","earlyCutoff","evaluate","force","forceCtx","mkAccessor","needsEval","override","propagate","propagateEager","restabilize","retract","runScc","support","supportDirect","verify","warmAdmits","warmDecision","warmOverride","warmResolve","warmTrace","why","whyFor","whyNot","whyNotFor"]
 ```
 
 The flake-ref form is load-bearing, not stylistic. `nix eval --json --expr 'builtins.attrNames (import ./lib)'` **does not run**: under the default pure evaluation mode it exits 1 with *"access

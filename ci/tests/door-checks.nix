@@ -77,7 +77,7 @@ in
       };
       expected = {
         options = [
-          "build"
+          "evaluate"
           "identitiesHeld"
           "why"
           "whyFor"
@@ -85,7 +85,7 @@ in
           "whyNotFor"
         ];
         records = [
-          "build"
+          "evaluate"
           "identitiesHeld"
           "mkAccessor"
           "needsEval"
@@ -190,7 +190,7 @@ in
       expected = {
         unclassified = [ ];
         surfaceOptionDoors = [
-          "build"
+          "evaluate"
           "why"
           "whyFor"
           "whyNot"
@@ -216,16 +216,16 @@ in
     test-a-non-default-option-reaches-the-partial-application = {
       expr =
         let
-          good = F.records.build.good;
-          b0 = genMemo.build { } engine;
-          b1 = genMemo.build lattices0 engine;
+          good = F.records.evaluate.good;
+          b0 = genMemo.evaluate { } engine;
+          b1 = genMemo.evaluate lattices0 engine;
           w =
             d: o: id:
             d o F.ctx "c" id;
         in
         {
-          build = {
-            agrees = (b1 good) ? fixpoint == (genMemo.build lattices0 engine good) ? fixpoint;
+          evaluate = {
+            agrees = (b1 good) ? fixpoint == (genMemo.evaluate lattices0 engine good) ? fixpoint;
             differs = (b1 good) ? fixpoint != (b0 good) ? fixpoint;
           };
           why = {
@@ -248,7 +248,7 @@ in
       expected =
         lib.genAttrs
           [
-            "build"
+            "evaluate"
             "why"
             "whyFor"
             "whyNot"
