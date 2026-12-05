@@ -88,7 +88,7 @@ member on its way *off* the roster, and the plane is the destination of two of t
 retirements rather than one of them. The elimination lands on `substrate`, and the ruling settled it
 rather than leaving it as the silent default the roster's own text forbids reading as a decision.
 gen-memo is neither frozen (gen-vars, ADR-0003) nor archived (gen-rebuild, `den-hoag-wz9f`) — it is a
-live roster member in its own right, not a peer of either retired library. Consume via `mkGenLibs` —
+live roster member in its own right, not a peer of either retired library. Consume via `gen.lib.roster.memo` —
 the hub is the sanctioned single input (ADR-0015) — rather than reaching around it to
 `inputs.gen-memo.lib` directly.
 
