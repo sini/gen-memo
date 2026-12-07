@@ -9,7 +9,7 @@
 # convention — keeps it live on the nix-unit path while staying out of `checks.default`'s
 # quantifier.
 #
-#   nix-unit --flake ./ci#tests        # the suite (den-hoag-4xqpg does not touch this)
+#   nix-unit --flake ./ci#tests        # the suite (this file does not touch it)
 #   nix-unit --flake ./ci#testsError   # this cell
 #
 # ── THE SECOND SUBJECT IN THIS FILE: `runScc`'s THREE REFUSALS, READ AS MESSAGES ──────────────────
@@ -37,7 +37,7 @@
 let
   runScc = genMemo.runScc engine.ascend;
 
-  # ── THE DOOR-CHECK BYTES (den-hoag-7gp66 P1, then P2) ──
+  # ── THE DOOR-CHECK BYTES ──
   # `ci/tests/door-checks.nix` pins that each step's violations are CATCHABLE; a boolean cannot see
   # WHICH refusal fired, so WHICH — and that it names the door (R6) — is pinned here, anchored at
   # both ends, per row of `ci/doors.nix`. `[.]`, `[(]` and `[)]` neutralise the metacharacters, as
@@ -53,7 +53,7 @@ let
       ;
   };
   # gen-prelude's refusal text, composed with this library's own literal door, field and accepted
-  # set (den-hoag-7jltk): every assertion kept, none of gen-prelude's wording copied.
+  # set: every assertion kept, none of gen-prelude's wording copied.
   inherit (prelude) refusals;
   exactly = text: "^" + prelude.escapeRegex text + "$";
   name = d: "gen-memo.${d}";
@@ -181,7 +181,7 @@ let
     };
   };
 
-  # ── AN EXTRA LATTICE KEY IS ADMITTED AND NEVER READ (den-hoag-m6y9p / den-hoag-k2p6 OQ-1):
+  # ── AN EXTRA LATTICE KEY IS ADMITTED AND NEVER READ:
   # quiescence is structural `==` for every member, so an `eq` on member `a`'s lattice is an
   # extra key of the record. `eq = _: _: false` never declares quiescence, so a driver that read
   # it would not settle where the clean run does. Same accessor and SCC as `cleanRun` below.
@@ -201,7 +201,7 @@ let
       b = overwriteLattice;
     };
   };
-  # ── THE THIRD REFUSAL (den-hoag-8iw8): a DIRECT caller that supplies no lattice for member `b`.
+  # ── THE THIRD REFUSAL: a DIRECT caller that supplies no lattice for member `b`.
   # `evaluate`'s own precheck never reaches `runScc` with an undeclared member, but `runScc` is public,
   # and without its own guard the first `lattices.${m}` read aborts with `attribute 'b' missing`,
   # which `tryEval` cannot contain. Same accessor and SCC as above, `a`'s lattice complete.
@@ -286,7 +286,7 @@ in
           msg = ''^gen-memo: cyclic member declares no maxIter: \{"nodes":\["a"\],"scc":\["a","b"\],"why":"undeclared-maxiter"\}$'';
         };
       };
-      # THE MISSING-LATTICE REFUSAL (den-hoag-8iw8). `type` is the load-bearing half: before the
+      # THE MISSING-LATTICE REFUSAL. `type` is the load-bearing half: before the
       # guard this read was an uncatchable `TypeError` (`attribute 'b' missing`), and a named
       # `ThrownError` is what makes it catchable. `nodes` (the member lacking a lattice) and `scc`
       # (the component) differ on purpose, as above.
@@ -300,7 +300,7 @@ in
     };
 
     # An extra lattice key is admitted and not read, the lattice record's existing disposition for
-    # any key it does not name (whether that record should be closed is den-hoag-c54n4 OQ2): the
+    # any key it does not name (whether that record should be closed is not settled here): the
     # run whose member `a` carries `eq = _: _: false` settles exactly where the clean run does. A
     # SUCCESS cell, so that a driver which read `eq`, or refused the key, is a visible change. The
     # two clean cells are its control and every refusal cell's above: `runScc` does not refuse

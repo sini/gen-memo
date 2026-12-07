@@ -462,7 +462,7 @@ in
     # construction, not by accident: `affected.nix` takes `{ graph, ... }`, `graph-view.nix` takes
     # `{ }` and is one record update, and `hash.nix` takes `{ ... }` and reaches for `builtins.*`
     # directly. None names a prelude because none uses one. (`strategies.nix` and `warmTrace.nix`
-    # joined the list when their closed doors took prelude's `checkRequired`, den-hoag-7gp66 P1.)
+    # joined the list when their closed doors took prelude's `checkRequired`.)
     # What bounds that residue is
     # `test-scan-reads-non-empty-sources` above: emptying one of those three files' `code` alone
     # leaves this cell green — the label was never in the list — and the floor is the only cell

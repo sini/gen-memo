@@ -171,7 +171,7 @@ let
   # paths/cutNodes are materialized only under a non-empty cutoff overlay (or
   # explain mode).
   #
-  # THE ARGUMENT GRAMMAR (den-hoag-7gp66 P2, R7), shared by all four queries below: the one option,
+  # THE ARGUMENT GRAMMAR (R7), shared by all four queries below: the one option,
   # `cutoffs`, is a closed set first in the call, checked when `why opts` is formed; the ctx is the
   # environment, the change is configuration, and the id asked about is the subject, last. Each
   # options step is a `prelude.door` bound once here; `whyNot`/`whyNotFor` name themselves in their

@@ -1,4 +1,4 @@
-# THE DOOR TABLE (den-hoag-7gp66 P1, then P2 — `prelude.door`) — every published step of gen-memo
+# THE DOOR TABLE (`prelude.door`) — every published step of gen-memo
 # that takes a RECORD, read by `ci/tests/door-checks.nix` (catchability, contracts, the guard) and
 # `ci/tests-error.nix` (the refusal bytes). It lives outside ./tests so the harness does not collect
 # it as a test module.

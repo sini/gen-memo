@@ -36,7 +36,7 @@ let
       };
     };
   attributes = {
-    # ★ `children` IS DECLARED, NOT OMITTED (den-hoag-6imt). This scope declares no `parentGraph`,
+    # ★ `children` IS DECLARED, NOT OMITTED. This scope declares no `parentGraph`,
     # so both nodes are roots and `{ }` is the true containment answer; gen-scope refuses the
     # UNDECLARED case because it cannot tell that apart from a partial walk.
     children = _self: _id: { };

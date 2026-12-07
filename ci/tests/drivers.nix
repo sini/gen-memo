@@ -278,7 +278,7 @@ let
   # the returned ctx is genuinely drained: re-reading c off it is the new value.
   forceCtxDrainedStore = fcPending.ctx.store.c;
 
-  # ===== cyclic-cone guard (den-hoag-xyme) =====
+  # ===== cyclic-cone guard =====
   # This driver has no fixpoint solver (see header). 2-SCC {x,y} reading acyclic
   # producer p; acyclic consumer c reads y. Same shape as restabilize.nix's own
   # "Fixture B", reconstructed locally rather than shared across test modules —
@@ -348,7 +348,7 @@ let
   overrideReachesCycle = builtins.tryEval (override cyclicCtx "p" { weight = 50; });
   propagateReachesCycle = builtins.tryEval (propagate (applyDelta cyclicCtx "p" { weight = 50; }));
   # c is downstream of the SCC but its OWN data-change cone is just {c} — nothing
-  # depends on c, so the edit never reaches {x,y}. Measured (den-hoag-xyme): this
+  # depends on c, so the edit never reaches {x,y}. Measured: this
   # must keep working — the guard is scoped to the touched cone, not the whole ctx.
   overrideMissesCycle = builtins.tryEval (override cyclicCtx "c" { weight = 999; });
 in
@@ -453,7 +453,7 @@ in
       expected = 200;
     };
 
-    # ===== cyclic-cone guard (den-hoag-xyme) =====
+    # ===== cyclic-cone guard =====
     # LIVE CONTROL — the fixture is a genuine SCC, not a vacuous one: {x,y} really
     # are mutually reachable.
     test-control-cyclic-fixture-is-a-genuine-scc = {

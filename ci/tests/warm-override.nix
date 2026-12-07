@@ -54,7 +54,7 @@ let
       // builtins.mapAttrs (_: _: "host") extra;
     };
   mkScope = mkScopeWith { };
-  # ★ `children` IS DECLARED, NOT OMITTED (den-hoag-6imt). gen-scope refuses a descent from an
+  # ★ `children` IS DECLARED, NOT OMITTED. gen-scope refuses a descent from an
   # evaluation that declares no containment relation rather than answering `{ }` and reporting a
   # PARTIAL tree with nothing marking it partial. This scope HAS a containment relation —
   # `parentGraph` above — so the honest declaration is that relation; `{ }` would drop `child` from

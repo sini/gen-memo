@@ -1,4 +1,4 @@
-# THE DOORS (den-hoag-7gp66 P1, then P2 — `prelude.door`) — every published step taking a record
+# THE DOORS (`prelude.door`) — every published step taking a record
 # catches its own violations.
 #
 # A native closed formal (`{ hashOf }:`) aborts UNCATCHABLY on an unknown or a missing argument —
@@ -150,7 +150,7 @@ in
       ) guarded;
       expected = each (_: [ ]) guarded;
     };
-    # PARITY (den-hoag-ak8va, gate C1; gating): every guarded record step is published AS DATA by
+    # PARITY (gating): every guarded record step is published AS DATA by
     # its options step, `__contract.next` (past a positional node), and the nest, read without
     # application, equals the contract the record step answers with.
     test-every-guarded-record-step-is-its-options-step-next = {
@@ -163,7 +163,7 @@ in
       ) guarded;
       expected = each (_: true) guarded;
     };
-    # THE STATED REACH LOSS (den-hoag-ak8va OQ-1, defaulted until den-hoag-n7ax decides `runScc`'s
+    # THE STATED REACH LOSS (defaulted until a ruling decides `runScc`'s
     # home): `runScc ascend` is a positional step whose answer is a record door, and a positional
     # step is a plain lambda (P2 §p2.3.2), so its record step is published nowhere a walk can read.
     # Pinned so that the day `runScc` gains a contract, this cell reds and the loss is revisited.

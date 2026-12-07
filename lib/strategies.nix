@@ -5,7 +5,7 @@
 # to / distinct from" the value compare); they COINCIDE only in the single-changed-
 # input acyclic data-change envelope, NOT a definitional identity.
 #
-# The argument grammar (den-hoag-7gp66 P2, R7): operands are positional, configuration first and the
+# The argument grammar (R7): operands are positional, configuration first and the
 # subject last, so `verify ctx accessor' spliced id` and `earlyCutoff hashOf oldHash newValue` carry
 # no field check — positional arity is structural. `needsEval`'s four operands stay ONE record
 # (R7 (a)): a trace, a cone set, a hash function and an accessor are four sorts with no order among

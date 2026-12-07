@@ -99,7 +99,7 @@ let
   };
   affLambda = affectedSet lambdaCtx lambdaAcc [ "f" ];
 
-  # ===== cyclic-cone guard (den-hoag-xyme) =====
+  # ===== cyclic-cone guard =====
   # Same 2-SCC {x,y}/producer p/consumer c shape as drivers.nix's/eager.nix's
   # cyclic-cone fixtures, reconstructed locally per this file's own convention.
   # Built via `fixpoint` (evaluate's STRATIFIED arm) — a bare `evaluate` without one
@@ -239,7 +239,7 @@ in
       expected = null;
     };
 
-    # ===== cyclic-cone guard (den-hoag-xyme) =====
+    # ===== cyclic-cone guard =====
     test-control-cyclic-fixture-is-a-genuine-scc = {
       expr = builtins.sort builtins.lessThan (graph.cycles (fx.graphOf cyclicAcc));
       expected = [

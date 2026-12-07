@@ -66,7 +66,7 @@ let
   # `join`, `widen`, the declared bound, and every refusal below — because the driver holds no
   # refusals and a located blame needs to know what a member is.
   #
-  # ★ NO PER-MEMBER `eq`. den-hoag-k2p6 OQ-1 (owner-ruled 2026-09-09): gen-scope's closeCycle keeps
+  # ★ NO PER-MEMBER `eq`. Owner-ruled 2026-09-09: gen-scope's closeCycle keeps
   # its quotient ruling — a coarse-equality carrier is not driven in a shared round — so a per-member
   # equality predicate published here is content the ruled engine will never honour. Quiescence is
   # structural `==` for EVERY member; a lattice record is `{ bottom; join; maxIter; widen ? null; }`
@@ -76,7 +76,7 @@ let
   # this function in a top-level `let`, outside the `engine:` lambda, so `engine.ascend` is not
   # visible where the binding is made. Both call sites sit inside that lambda and apply it there.
   #
-  # THE RECORD (den-hoag-7gp66 P2, R7 (a)): `scc` is the subject, and the five fields beside it —
+  # THE RECORD (R7 (a)): `scc` is the subject, and the five fields beside it —
   # the topology, the externals, the node computation, the solved lower strata and the per-member
   # lattices — are five sorts with no order among them, so the six stay ONE required-argument record
   # rather than an arbitrary positional order to remember. It is a `prelude.door` (open, R5): a
@@ -109,7 +109,7 @@ let
         lattices
         ;
       M = scc;
-      # Quiescence is structural `==` for every member (den-hoag-m6y9p / den-hoag-k2p6 OQ-1).
+      # Quiescence is structural `==` for every member.
       structEq = a: b: a == b;
 
       # A member with no lattice at all is refused BY NAME before any `lattices.${m}` read: that
@@ -248,7 +248,7 @@ let
   # as a trace-pruning convenience (re-hash the cone nodes that actually moved),
   # NOT as an optimality claim.
   #
-  # WHAT "claims neither" DOES NOT DISCLAIM (den-hoag-xyme): RTD's invariant is
+  # WHAT "claims neither" DOES NOT DISCLAIM: RTD's invariant is
   # its OWN optimality-envelope property, stated in RTD's terms and abandoned
   # along with the O(|AFFECTED|) bound it travels with. It is not this plane's
   # never-serve-a-non-final-value discipline (Söderberg-Hedin 2013 §4.2's second

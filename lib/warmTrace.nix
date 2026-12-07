@@ -74,7 +74,7 @@
   # that forced them would charge every consumer of the trace for a partition most of them never
   # look at.
   #
-  # `warmTrace edited decision` (den-hoag-7gp66 P2, R7): positional. Whether the result was reached
+  # `warmTrace edited decision` (R7): positional. Whether the result was reached
   # through an edit is configuration; the evaluator's decision, the record narrowed, is the subject.
   warmTrace =
     edited: decision:

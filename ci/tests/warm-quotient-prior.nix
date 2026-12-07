@@ -1,4 +1,4 @@
-# A CLEAN QUOTIENT ATTRIBUTE IS SERVED WARM, TAGGED, AS COLD SERVES IT (den-hoag-fja3w).
+# A CLEAN QUOTIENT ATTRIBUTE IS SERVED WARM, TAGGED, AS COLD SERVES IT.
 #
 # `q1` converges a `circular` attribute over a `quotient = true` carrier, and `q2` reads it through
 # `getRepresentative` across a declared edge. The edit (`k2.v`) is unrelated to both, so the decision

@@ -10,7 +10,7 @@
 #   - Hammer 2014 (Adapton force/demand; note: our force is full-drain, not
 #     Adapton's selective per-edge repair — dropped S6)
 #
-# ACYCLIC-ONLY, ENFORCED AT `propagate` (den-hoag-xyme). This is restabilize.nix's
+# ACYCLIC-ONLY, ENFORCED AT `propagate`. This is restabilize.nix's
 # stated counterpart ("the CYCLIC-CAPABLE analogue of override") and carries none of
 # that file's SCC machinery — no runScc, no lattices, no condensation fold.
 # `engine.schedule`'s knot (reference/schedule.nix) is a bare `prelude.fix` with no
@@ -142,7 +142,7 @@ rec {
         );
         unionSet = prelude.genAttrs unionCone (_: true);
 
-        # THE GUARD (see header: den-hoag-xyme). Reuses graph.cycles' one authoritative
+        # THE GUARD (see header). Reuses graph.cycles' one authoritative
         # answer, scoped to this call's own cone — a cycle this edit never reaches is
         # not this call's business.
         cyclicInCone = builtins.filter (id: unionSet ? ${id}) (graph.cycles (graphView accessor'));

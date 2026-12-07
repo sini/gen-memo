@@ -40,7 +40,7 @@ let
   # and the substrate-contracted one, fail-closed off its node set. The two domains
   # and why they cannot meet are stated once, at `graph-view.nix`.
   #
-  # A graph accessor record is a DATA record (den-hoag-7gp66 P2, rule 3; R5), so the argument stays
+  # A graph accessor record is a DATA record (R5), so the argument stays
   # one open record: a `prelude.door` that refuses a missing field by name, catchably, when it is
   # applied, and admits an extra one. `mkAccessorCore` is the unchecked core this file's own
   # structural deltas call.
@@ -75,7 +75,7 @@ let
   # (retract's revCone; applyEdgeDelta's revCone ∪ newProducers) — never just the
   # edited node.
   #
-  # den-hoag-xyme (WAS `reCycleCheck`, self-reachability restricted to the
+  # It WAS `reCycleCheck` (self-reachability restricted to the
   # touched node only). MEASURED that restriction is unsound: `retract`/
   # `applyEdgeDelta`'s follow-on `spliceStore`/`producerStore` call the SAME bare
   # `prelude.fix` knot drivers.nix/affectedSet.nix guard against, and a domain
@@ -167,7 +167,7 @@ in
   #
   # Node removal cannot CREATE a cycle (deletion only shrinks the graph) — but it
   # can still expose an ALREADY-cyclic remainder to `spliceStore`'s engine.schedule,
-  # so the domain (revCone) is guarded (den-hoag-xyme; see cycleGuard's header).
+  # so the domain (revCone) is guarded (see cycleGuard's header).
   retract =
     engine: ctx: deadId: retractPolicy:
     let
@@ -193,7 +193,7 @@ in
       # so dependentsOf can see who pointed at it.
       revCone = graph.dependentsOf (graphView accessor) deadId;
 
-      # THE GUARD (den-hoag-xyme; see cycleGuard's header). revCone is the exact
+      # THE GUARD (see cycleGuard's header). revCone is the exact
       # domain `spliceStore` below hands `engine.schedule`.
       checkedAccessor = cycleGuard accessor' revCone;
 
@@ -252,7 +252,7 @@ in
   #     the base BEFORE the reverse-cone splice.
   #   - cycleGuard covers the FULL domain (revCone ∪ newProducers) — a cycle can
   #     reach this op either newly-closed by the added edges, or PRE-EXISTING and
-  #     merely downstream of changedId (den-hoag-xyme; unconditional, never
+  #     merely downstream of changedId (unconditional, never
   #     skipped — see cycleGuard's header for why the old touched-only,
   #     added-edges-gated recheck was unsound).
   #
@@ -304,7 +304,7 @@ in
       # producers in as DEPS, not dependents; removed edges shrink the cone).
       revCone = prelude.unique ([ changedId ] ++ graph.dependentsOf (graphView accessor') changedId);
 
-      # THE GUARD (den-hoag-xyme; see cycleGuard's header). domain = everywhere
+      # THE GUARD (see cycleGuard's header). domain = everywhere
       # `engine.schedule` is about to resolve a value below: revCone (existing
       # nodes whose value moves) ∪ newProducers (fresh nodes sub-built next). A
       # newly-closed cycle always contains changedId, which is always ∈ revCone,

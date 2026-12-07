@@ -62,7 +62,7 @@ let
   runScc = (import ./restabilize.nix { inherit prelude graph; }).cores.runScc;
   inherit (import ./graph-view.nix { }) graphView;
 
-  # `evaluate { fixpoint ? null; } engine { accessor; recompute; hashOf; }` (den-hoag-7gp66 P2, R7).
+  # `evaluate { fixpoint ? null; } engine { accessor; recompute; hashOf; }` (R7).
   # The option is one closed set, first, checked when `evaluate opts` is formed. The three operands stay
   # ONE required-argument record (R7 (a)): the accessor is the subject, and the two caller functions
   # beside it — the node computation and the content hash — are two roles of one sort with no order

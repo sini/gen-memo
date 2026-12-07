@@ -402,7 +402,7 @@ let
         true
     )).success;
 
-  # ===== cyclic-cone refusal (den-hoag-xyme) ====================================
+  # ===== cyclic-cone refusal ====================================================
   # Same 2-SCC {x,y}/producer p/consumer c shape as restabilize.nix's Fixture B
   # and ci/tests/drivers.nix's cyclic-cone guard fixture, reconstructed locally
   # per this file's own convention. propagateEager takes no guard of its own —
@@ -479,7 +479,7 @@ let
     builtins.deepSeq (propagateEager cyclicCtx { c.weight = 999; }).store true
   );
 
-  # ===== self-referential node values (den-hoag-5ahw) =====
+  # ===== self-referential node values =====
   # "Cyclic" here is the VALUE, not the graph: the topology is an acyclic chain a -> b -> c, and
   # every node value carries ITSELF beside its weight sum. A cold build reads such a value fine; the
   # plane's hash walk used to abort on it, uncatchably, so the plane diverged where cold did not.
@@ -772,7 +772,7 @@ in
       expected = true;
     };
 
-    # ===== cyclic-cone refusal (den-hoag-xyme) =====
+    # ===== cyclic-cone refusal =====
     # LIVE CONTROL — the fixture is a genuine SCC (same shape drivers.nix pins).
     test-control-cyclic-fixture-is-a-genuine-scc = {
       expr = builtins.sort builtins.lessThan (graph.cycles (fx.graphOf cyclicAcc));
@@ -796,7 +796,7 @@ in
       expected = true;
     };
 
-    # ===== self-referential node values (den-hoag-5ahw) =====
+    # ===== self-referential node values =====
     # The plane's read equals the cold read over the edited accessor, and it is the value
     # expected by hand. Before the bounded walk the plane side ended the evaluation.
     test-self-referential-values-plane-eq-cold = {

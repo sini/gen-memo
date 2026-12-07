@@ -137,7 +137,7 @@ let
   # it is defaulted and read ONLY inside the throw: on the admitting path it is never forced, which
   # matters because enumerating it is O(declared-locs) spine work at the evaluator.
   #
-  # `identitiesHeld { remerged ? [ ]; } { priorIdentities; nextIdentities; }` (den-hoag-7gp66 P2,
+  # `identitiesHeld { remerged ? [ ]; } { priorIdentities; nextIdentities; }` (rule
   # R7). The option is one closed set, first. The two maps are ONE record by R7 (b): they are the same
   # sort, a before and an after, the owner's `{ from; to; }` case, and nothing but a name tells them
   # apart. The record is a door too (open, R5), guarded against the options step (`optionsStep`), so
@@ -176,7 +176,7 @@ let
       in
       throw "gen-memo.identitiesHeld: minted identity moved on a warm re-compose at '${p}' (kind '${kindOf from}', was '${from}', now '${to}', re-merged declarations: ${builtins.concatStringsSep ", " remerged}, ${toString (builtins.length moved)} instance(s) moved)";
 
-  # `warmDecision accessor prior seeds` (den-hoag-7gp66 P2, R7): positional, the topology and the
+  # `warmDecision accessor prior seeds` (R7): positional, the topology and the
   # prior facade as configuration and the seeds — the edit's ids — as the subject, last.
   warmDecision =
     accessor: prior: seeds:
@@ -290,7 +290,7 @@ in
 {
   inherit warmDecision;
 
-  # `warmOverride engine ctx id newDecls` (den-hoag-7gp66 P2, R7): positional, in `override`'s own
+  # `warmOverride engine ctx id newDecls` (R7): positional, in `override`'s own
   # order — the id locates the edit and the new declarations are its subject, last.
   warmOverride =
     engine: ctx: id: newDecls:
@@ -304,7 +304,7 @@ in
   # edits themselves rather than a list of changed ids: a pure batch has to carry the data-change
   # payload, and a bare id list cannot.
   #
-  # `warmResolve engine ctx edits` (den-hoag-7gp66 P2, R7): the one-field record became its field.
+  # `warmResolve engine ctx edits` (R7): the one-field record became its field.
   warmResolve =
     engine: ctx: edits:
     assert

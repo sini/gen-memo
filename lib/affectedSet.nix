@@ -21,12 +21,12 @@
 # fixed edges (the data-change envelope — accessor' differs from ctx.accessor only in
 # the changedIds' nodeData). Topology-changing deltas are the v2 applyDelta seam.
 #
-# ACYCLIC-ONLY, ENFORCED (den-hoag-xyme). This calls `engine.schedule` directly —
+# ACYCLIC-ONLY, ENFORCED. This calls `engine.schedule` directly —
 # the SAME bare `prelude.fix` knot drivers.nix's `propagate` calls, with none of
 # that file's cycle-awareness of its own. MEASURED: a `cone` reaching a genuine
 # SCC black-holes with Nix's own uncatchable "infinite recursion", which escapes
 # `builtins.tryEval` and, unlike a per-cell test failure, took the entire nix-unit
-# run down with it (den-hoag-xyme gate run). Nothing is ever CACHED on that path —
+# run down with it. Nothing is ever CACHED on that path —
 # the crash aborts before any value is produced, so Söderberg-Hedin 2013 §4.2's
 # non-final-caching obligation is not literally broken — but an unguarded
 # uncatchable abort is the wrong shape here for the identical reason it was wrong
@@ -42,7 +42,7 @@ let
   inherit (import ./graph-view.nix { }) graphView;
 in
 {
-  # `affectedSet engine ctx accessor' changedIds` (den-hoag-7gp66 P2, R7): positional, the new
+  # `affectedSet engine ctx accessor' changedIds` (R7): positional, the new
   # accessor as configuration and the changed ids — the change — as the subject, last.
   affectedSet =
     engine: ctx: accessor': changedIds:
@@ -55,7 +55,7 @@ in
       coneSet = prelude.genAttrs cone (_: true);
       changedSet = prelude.genAttrs changedIds (_: true);
 
-      # THE GUARD (see header: den-hoag-xyme). Mirrors drivers.nix's `propagate`
+      # THE GUARD (see header). Mirrors drivers.nix's `propagate`
       # exactly — graph.cycles' one authoritative answer, filtered to this call's
       # own cone.
       cyclicInCone = builtins.filter (id: coneSet ? ${id}) (graph.cycles (graphView accessor'));

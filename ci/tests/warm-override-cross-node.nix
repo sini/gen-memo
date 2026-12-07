@@ -48,7 +48,7 @@ let
       };
     };
   attributes = {
-    # ★ `children` IS DECLARED, NOT OMITTED (den-hoag-6imt). gen-scope refuses a descent from an
+    # ★ `children` IS DECLARED, NOT OMITTED. gen-scope refuses a descent from an
     # evaluation that declares no containment relation. This scope declares no `parentGraph` — its
     # only relation is the import edge above — so every node is a root and `{ }` is the true answer
     # rather than a silenced one.

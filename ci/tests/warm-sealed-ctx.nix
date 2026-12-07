@@ -51,7 +51,7 @@ let
     };
 
   equations = {
-    # ★ `children` IS DECLARED, NOT OMITTED (den-hoag-6imt). gen-scope refuses a descent from an
+    # ★ `children` IS DECLARED, NOT OMITTED. gen-scope refuses a descent from an
     # evaluation that declares no containment relation rather than answering `{ }` and reporting a
     # partial tree. `mkScope` declares no `parentGraph`, so both nodes are roots and `{ }` is the
     # true answer; the shape is `fold-equations.nix`'s own `children` equation, an `nta` on the
@@ -90,7 +90,7 @@ let
   # The declared relation must over-declare the cross-node read for the cone to be sound — the same
   # contract `warm-override-cross-node.nix` states, here supplied to the real entry.
   #
-  # ★ IT IS A CONTRACTED RELATION, NOT A LAMBDA (den-hoag-6imt, the same un-migrated-consumer class
+  # ★ IT IS A CONTRACTED RELATION, NOT A LAMBDA (the same un-migrated-consumer class
   # as `children` above). `foldEquations` refuses a bare function by name — "must be the relation
   # `gen-graph.mkDeclaredEdges` returns; received a lambda" — because a value it cannot tell apart
   # from a contracted one is one it must refuse. The map below is the index the constructor

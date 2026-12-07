@@ -48,7 +48,7 @@
 # internal to hashing, not a value transformation the plane offers anyone.
 { ... }:
 let
-  # THE ONE BOUND, an engine constant (den-hoag-5ahw). Past it the walk ends `exhausted` and the
+  # THE ONE BOUND, an engine constant. Past it the walk ends `exhausted` and the
   # value is always-dirty, which changes what the plane COSTS and never what it ANSWERS.
   #
   # `maxDepth` (D) is a real ceiling. The walk below spends two evaluator call frames per level
@@ -71,7 +71,7 @@ let
   # ★ THE FALLBACK IS SILENT, and that is recorded rather than accepted: nothing tells a
   # consumer its node went always-dirty on the bound. `classify` names the reason and stays
   # internal (tests read it); emitting it is owed through the warned-outcome channel
-  # `den-hoag-3yh6` ruled — the result carrying its own provenance — and is not built here.
+  # that was ruled — the result carrying its own provenance — and is not built here.
   maxDepth = 2500;
 
   # THE DEPTH IS WHICH WALKER RUNS, NOT AN ARGUMENT. `walkerAt k` decides a position at nesting
@@ -150,7 +150,7 @@ let
   # it FIRST never descends. Recognising before descending is what removes the class at
   # every depth rather than at the root.
   #
-  # ★ THE IMAGE OF A DERIVATION (den-hoag-c5cj, owner-ruled 2026-09-30, arm (i)+(ii)). The
+  # ★ THE IMAGE OF A DERIVATION (owner-ruled 2026-09-30). The
   # OUTERMOST derivation's `drvPath` is read and keys the image as `__drvPath`; every other own
   # attribute is hashed structurally, except the attributes that make it self-referential (`all`
   # and the output attributes), which are dropped; its `outPath` is blinded like any other. Under the bare `{ __drvPath }` image
@@ -161,7 +161,7 @@ let
   # string alone, so `outPath` (and `__toString`) is BLINDED, renamed under the reserved prefix, at
   # every position.
   #
-  # ★ THE KEY ESCAPE (den-hoag-x67vn, owner ruling 2026-10-04). `blind` is the only site where an
+  # ★ THE KEY ESCAPE (owner ruling 2026-10-04). `blind` is the only site where an
   # attrset's keys enter the image, and it maps them through `escName`: `outPath` ↦ `__outPath`,
   # every key beginning `__` ↦ that key with one more `_`, every other key ↦ itself. The three
   # branches have disjoint images (`{ "__outPath" }`, keys beginning `___`, keys not beginning `__`),
@@ -316,8 +316,8 @@ in
   # byte-identity gate behind it — the digest is the whole oracle. `project` is
   # non-injective because it seals and drops (stated above), and its residual direction is
   # FALSE-CLEAN, the unsound one. So the retired key's term reads here as: *this plane is the
-  # consumer that was told to install a gate, and it has not.* `den-hoag-c5cj` narrowed the class
-  # to the declared residue above, `den-hoag-x67vn` closed its spelling member by the key escape
+  # consumer that was told to install a gate, and it has not.* One ruling narrowed the class
+  # to the declared residue above, another closed its spelling member by the key escape
   # (the suite's `test-c5cj-residue-is-stated` pins each remaining member as a collision), and
   # neither installed the gate; this comment records the term rather than discharging it.
   #

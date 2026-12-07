@@ -1,4 +1,4 @@
-# THE WARM PLANE OVER A READER HANDED OUT AS A VALUE — producer-bounded delegation (den-hoag-9pt45).
+# THE WARM PLANE OVER A READER HANDED OUT AS A VALUE — producer-bounded delegation.
 #
 # A declared node's attribute may return its own reader, directly, in a record or list, or captured
 # by a closure, and another node may forward it. A consumer holding it reads what the producer
@@ -12,7 +12,7 @@
 #
 # The refusals hold warm: the consumer's own undeclared read, and a target the producer did not
 # declare. The nta route (a host's reader in a child's seed) is NOT claimed fresh: it is stale with
-# no reader at all (den-hoag-h7w6l), and no cell here reads it.
+# no reader at all, and no cell here reads it.
 {
   graph,
   genMemo,

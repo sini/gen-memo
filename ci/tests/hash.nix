@@ -220,7 +220,7 @@ in
     # ── THE RESIDUE, STATED AS CELLS RATHER THAN AS PROSE. ──
     # (1) The projection is NOT injective, and the only reason is that it seals and drops: two
     # derivations differing in a function they carry share an image. It is NOT idempotent, though its
-    # codomain is a subset of its domain: the key escape (den-hoag-x67vn) renames the image's own
+    # codomain is a subset of its domain: the key escape renames the image's own
     # `__drvPath` when the image is projected again, so a derivation's image written out literally no
     # longer compares equal to the derivation. Before the escape all three idempotence arms read true
     # and the literal image collided; that collision was a spelling, and it is closed by design.
@@ -252,7 +252,7 @@ in
       };
     };
 
-    # ── den-hoag-c5cj: THE COLLISIONS A DERIVATION'S IMAGE NOW SEPARATES. ──
+    # ── THE COLLISIONS A DERIVATION'S IMAGE NOW SEPARATES. ──
     # Each pair is two values a cold evaluation distinguishes, and each read UNCHANGED under the
     # bare `{ __drvPath }` image: (1) a literal tag against the derivation; (2) the marker shape, a
     # derivation overlaid with `//`, which keeps its drvPath, at the root and inside a config value;
@@ -337,7 +337,7 @@ in
         };
       };
 
-    # ── THE STATED RESIDUE, R1–R3 AND R5 (den-hoag-c5cj, the declared ADR-0025 item 1 exception). ──
+    # ── THE STATED RESIDUE, R1–R3 AND R5 (the declared ADR-0025 item 1 exception). ──
     # Each pair is distinguished by a cold evaluation and read UNCHANGED by the plane, and each is
     # pinned as a collision so that closing one is a visible change rather than a silent one:
     # (R1) a changed function inside a derivation's attributes, sealed present/absent;
@@ -348,7 +348,7 @@ in
     # `passthru` as `outPath` or `__toString`, which the escape brings into the sealed set (base
     # hashed it); (R5) a derivation's output
     # attributes and `all`, which the image drops — overlaid or absent. All of these FORGET, and
-    # none is closed by the key escape. `r4OutPath` is the struck member (den-hoag-x67vn): a literal
+    # none is closed by the key escape. `r4OutPath` is the struck member: a literal
     # `__outPath` was a SPELLING of the blinded `outPath`, and the escape separates it by design.
     # The controls are the edges of each seal: presence separates, and a nested derivation that IS
     # a build input separates through the outer drvPath.
@@ -416,7 +416,7 @@ in
         };
       };
 
-    # ── den-hoag-x67vn: THE KEY ESCAPE SEPARATES EVERY SPELLING, ONE CELL PER SPELLING. ──
+    # ── THE KEY ESCAPE SEPARATES EVERY SPELLING, ONE CELL PER SPELLING. ──
     # Each `pair` is a value whose data literally spells a stand-in the image writes, against the
     # value that stand-in replaces. Each read UNCHANGED before the escape, and separates because no
     # user key's escaped name is a stand-in key. `same` is the control that the separation is not
@@ -548,7 +548,7 @@ in
         };
       };
 
-    # (2) THE GENERAL NON-WELL-FOUNDED CLASS FALLS BACK TO ALWAYS-DIRTY (den-hoag-5ahw). Each of
+    # (2) THE GENERAL NON-WELL-FOUNDED CLASS FALLS BACK TO ALWAYS-DIRTY. Each of
     # these ended the whole evaluation with `stack overflow; max-call-depth exceeded` before the
     # walk was bounded, and `tryEval` did not contain it. They are now `null`, which the plane reads
     # as always-dirty: a change of cost, never of answer.
@@ -740,13 +740,13 @@ in
     # digest with no such gate behind it — R§10.1 (a retirement names what it carries forward or
     # it is a deletion). This cell pins that the record SURVIVES, never that it is true; the
     # record itself states the ceiling is unmet here and neither installs the gate nor repairs
-    # the collision class `den-hoag-c5cj` already measures (`den-hoag-p3y9`).
+    # the collision class this suite already measures.
     #
     # ★ THE LIVE CONTROL IS THE SECOND ARM OF THIS SAME EXPR, not a second cell — a one-armed
     # `present = true` would still pass against a `match` that has stopped discriminating.
     # `absentControl` is a probe DERIVED from the file's own content (its sha256), not a literal
     # typed here: a hardcoded random string, once committed, is itself a published token that a
-    # later sweep can quote back as a false live control (measured, `den-hoag-n3or2`). A content
+    # later sweep can quote back as a false live control (measured). A content
     # hash is reproducible, changes automatically if the file changes, and cannot occur as a
     # literal substring of the text it was hashed from.
     test-r10-1-rider-classkey-ceiling-record-survives =

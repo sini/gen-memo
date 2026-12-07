@@ -211,7 +211,7 @@ let
     r.store == oracle.store;
   retractFailing = builtins.filter (seed: !(retractSound seed)) (lib.range 1 120);
 
-  # ===== cyclic-domain guard (den-hoag-xyme) ===================================
+  # ===== cyclic-domain guard ===================================================
   # Same 2-SCC {x,y}/producer p/consumer c shape used elsewhere this session.
   # Built via `fixpoint` (evaluate's STRATIFIED arm) — a bare `evaluate` without one
   # throws unconditionally on ANY cyclic accessor regardless of the edit tested.
@@ -451,7 +451,7 @@ in
       expected = true;
     };
 
-    # ===== cyclic-domain guard (den-hoag-xyme) =====
+    # ===== cyclic-domain guard =====
     test-control-cyclic-fixture-is-a-genuine-scc = {
       expr = builtins.sort builtins.lessThan (graph.cycles (fx.graphOf cyclicAcc));
       expected = [

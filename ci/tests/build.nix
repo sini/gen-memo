@@ -207,7 +207,7 @@ let
   # Overwrite "lattice" per node: bottom = 0, join keeps the new iterate. Not a
   # semilattice join (no ⊑ order); naive iterate-to-stabilization, which
   # converges because maxRecompute is monotone + bounded. Quiescence is
-  # structural `==` (runScc's only member equality since den-hoag-m6y9p).
+  # structural `==` (runScc's only member equality).
   maxLattices = {
     lattices = lib.genAttrs [ "b1" "b2" "a1" "a2" ] (_: {
       bottom = 0;

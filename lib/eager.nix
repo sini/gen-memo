@@ -28,7 +28,7 @@
 #     cone over ctx.accessor), exactly like override.
 #   - ACYCLIC cone: graph.coneRank requires it. This comment PREVIOUSLY claimed a cyclic cone
 #     black-holes into Nix's uncatchable "infinite recursion" — MEASURED FALSE at the pinned
-#     gen-graph revision (den-hoag-xyme): `coneRank` computes its cycle-check (topoOrderKahn)
+#     gen-graph revision: `coneRank` computes its cycle-check (topoOrderKahn)
 #     BEFORE warming any node, and a cyclic cone throws a CATCHABLE, LOCATED refusal naming the
 #     cycle (`gen-graph.coneRank: cyclic cone has no producers-first rank; cycles [...]`) — the
 #     identical hazard build.nix/drivers.nix guard against, already discharged one layer down.

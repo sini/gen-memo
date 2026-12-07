@@ -100,7 +100,7 @@ let
   # NARROWS the collision class rather than closing it: the image seals and drops, and
   # `lib/hash.nix` states why those positions are not read. This oracle inherits that residual and
   # claims nothing beyond the narrowing — and because it compares THROUGH the projection, it is
-  # blind to exactly the declared residue (den-hoag-c5cj R1–R3 and R5: a function, a nested
+  # blind to exactly the declared residue (R1–R3 and R5: a function, a nested
   # derivation or `passthru`/`tests` content changed inside a derivation's attributes, and its
   # output attributes or `all`). Those collisions are pinned in `ci/tests/hash.nix`, not here.
   observe = project;
