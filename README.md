@@ -586,10 +586,10 @@ a plane output must be byte-identical to a cold evaluation.
   `drvPath`; **(R3)** anything inside `passthru` or `tests`, or in an attribute named in
   `passthru`, an attribute named there as `outPath` or `__toString` included, since passthru
   content is sealed and so collides by sealing, not by spelling; **(R5)** a derivation's output attributes or `all`, overlaid or absent, which the
-  image drops. Each is pinned as a collision by `ci/tests/hash.nix`'s `test-c5cj-residue-is-stated`.
+  image drops. Each is pinned as a collision by `ci/tests/hash.nix`'s `test-drv-image-residue-is-stated`.
   The former R4, a literal record spelling a stand-in (`{ __outPath = x; }` against
   `{ outPath = x; }`, a literal `__sealed`/`__nestedDrv`/`__drvPath`, a derivation's image written
-  out), is closed by the escape and pinned separating by the `test-x67vn-*` cells. A package carrying a package
+  out), is closed by the escape and pinned separating by the `test-key-escape-*` cells. A package carrying a package
   set outside `passthru` whose walk throws (Haskell `scope`, Lisp `pkgs`: 12 of the 2855) is
   always-dirty.
 - **The projection is not injective, only because it seals and drops.** Every remaining collision

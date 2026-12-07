@@ -259,7 +259,7 @@ in
     # (3) the output-path coercion, under which `toJSON` reads an attrset carrying `outPath` as
     # that string alone. `same` is the control that the separation is not bought by collapsing
     # every pair.
-    test-c5cj-image-separates =
+    test-drv-image-separates =
       let
         sep = a: b: !(hashEq (hashGuarded hashOf a) (hashGuarded hashOf b));
         atDepth = d: {
@@ -299,7 +299,7 @@ in
     # THE OUTERMOST `outPath` IS BLINDED, NOT DROPPED. An overlay of it keeps the drvPath, and a
     # cold `"${drv}"` reads the overlaid path, so dropping it read the pair UNCHANGED outside the declared residue.
     # `same` is the control that the separation is not bought by collapsing every pair.
-    test-c5cj-outermost-outpath-separates =
+    test-drv-image-outermost-outpath-separates =
       let
         sep = a: b: !(hashEq (hashGuarded hashOf a) (hashGuarded hashOf b));
       in
@@ -318,7 +318,7 @@ in
     # reading it instantiates whatever it reaches. R2 pins only that it does not enter the image;
     # this pins that it is not forced. Its `drvPath` throws, so a read would make the hash null.
     # `outermostReadIsNull` is the control that the poison fires where the image does read it.
-    test-c5cj-nested-drvpath-is-never-read =
+    test-drv-image-nested-drvpath-is-never-read =
       let
         poisoned = {
           type = "derivation";
@@ -352,7 +352,7 @@ in
     # `__outPath` was a SPELLING of the blinded `outPath`, and the escape separates it by design.
     # The controls are the edges of each seal: presence separates, and a nested derivation that IS
     # a build input separates through the outer drvPath.
-    test-c5cj-residue-is-stated =
+    test-drv-image-residue-is-stated =
       let
         same = a: b: hashEq (hashGuarded hashOf a) (hashGuarded hashOf b);
         e = mkDrv "gen-memo-residue-e";
@@ -421,7 +421,7 @@ in
     # value that stand-in replaces. Each read UNCHANGED before the escape, and separates because no
     # user key's escaped name is a stand-in key. `same` is the control that the separation is not
     # bought by separating everything.
-    test-x67vn-literal-sealed-separates =
+    test-key-escape-literal-sealed-separates =
       let
         sep = a: b: !(hashEq (hashGuarded hashOf a) (hashGuarded hashOf b));
       in
@@ -435,7 +435,7 @@ in
           same = false;
         };
       };
-    test-x67vn-literal-nested-drv-separates =
+    test-key-escape-literal-nested-drv-separates =
       let
         sep = a: b: !(hashEq (hashGuarded hashOf a) (hashGuarded hashOf b));
         e = mkDrv "gen-memo-residue-e";
@@ -450,7 +450,7 @@ in
           same = false;
         };
       };
-    test-x67vn-literal-blinded-tostring-separates =
+    test-key-escape-literal-blinded-tostring-separates =
       let
         sep = a: b: !(hashEq (hashGuarded hashOf a) (hashGuarded hashOf b));
       in
@@ -464,7 +464,7 @@ in
           same = false;
         };
       };
-    test-x67vn-literal-outpath-separates =
+    test-key-escape-literal-outpath-separates =
       let
         sep = a: b: !(hashEq (hashGuarded hashOf a) (hashGuarded hashOf b));
       in
@@ -480,7 +480,7 @@ in
           same = false;
         };
       };
-    test-x67vn-outpath-shadow-separates =
+    test-key-escape-outpath-shadow-separates =
       let
         sep = a: b: !(hashEq (hashGuarded hashOf a) (hashGuarded hashOf b));
       in
@@ -499,7 +499,7 @@ in
           same = false;
         };
       };
-    test-x67vn-literal-image-separates =
+    test-key-escape-literal-image-separates =
       let
         sep = a: b: !(hashEq (hashGuarded hashOf a) (hashGuarded hashOf b));
       in
@@ -513,7 +513,7 @@ in
           same = false;
         };
       };
-    test-x67vn-literal-drvpath-separates =
+    test-key-escape-literal-drvpath-separates =
       let
         sep = a: b: !(hashEq (hashGuarded hashOf a) (hashGuarded hashOf b));
       in
@@ -529,7 +529,7 @@ in
       };
     # THE ESCAPE IS INJECTIVE: its three branches have disjoint images, so a key and its escaped
     # spelling never meet. An escape that merged two of them would pass every cell above and fail here.
-    test-x67vn-escape-is-injective =
+    test-key-escape-is-injective =
       let
         sep = a: b: !(hashEq (hashGuarded hashOf a) (hashGuarded hashOf b));
       in
