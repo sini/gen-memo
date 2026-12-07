@@ -180,7 +180,7 @@ let
   #     `{ __sealed = true; }`. The names are matched in the escaped key space, so an attribute
   #     named in `passthru` as `outPath` or `__toString` is sealed too: it collides by sealing,
   #     never by spelling a stand-in.
-  # THE DECLARED EXCEPTION (ADR-0025 item 1; the suite's `test-c5cj-residue-is-stated`): two values
+  # THE DECLARED EXCEPTION (ADR-0025 item 1; the suite's residue-is-stated cell): two values
   # read UNCHANGED that differ only at (R1) a changed function inside a derivation's attributes;
   # (R2) a nested derivation swapped where it does not feed the outer `drvPath` (a build input
   # still separates through it); (R3) anything inside `passthru` or `tests`, or in a top-level
@@ -318,7 +318,7 @@ in
   # FALSE-CLEAN, the unsound one. So the retired key's term reads here as: *this plane is the
   # consumer that was told to install a gate, and it has not.* One ruling narrowed the class
   # to the declared residue above, another closed its spelling member by the key escape
-  # (the suite's `test-c5cj-residue-is-stated` pins each remaining member as a collision), and
+  # (the suite's residue-is-stated cell pins each remaining member as a collision), and
   # neither installed the gate; this comment records the term rather than discharging it.
   #
   # ANCHOR: R10.1-RIDER-CLASSKEY-CEILING

@@ -141,7 +141,7 @@ let
 in
 {
   flake.tests.warm-read-seam = {
-    # ── g8qsy: the warm pass is armed with the relation the seal carries ──
+    # ── The warm pass is armed with the relation the seal carries ──
     test-warm-undeclared-node-read-is-refused-reader-edited = {
       expr = refuses (sees (warmOverride engine (byNode 1 { }) "consumer" { w = 1; }));
       expected = true;
@@ -151,7 +151,7 @@ in
       expected = 101;
     };
 
-    # ── 3deus: an undeclared `self.get` is refused warm, never served stale ──
+    # ── An undeclared `self.get` is refused warm, never served stale ──
     test-warm-undeclared-get-is-refused-not-stale-primed = {
       expr = refuses (sees (warmOverride engine (primed (byGet 1 { })) "producer" { v = 9; }));
       expected = true;
@@ -204,7 +204,7 @@ in
       expected = true;
     };
 
-    # ── 933zg: the warm accessor's `nodeData` is the cold accessor's ──
+    # ── The warm accessor's `nodeData` is the cold accessor's ──
     test-warm-nodeData-reads-a-spawned-node = {
       expr = spawnWarm.accessor.nodeData "winnow";
       expected = spawnCold.accessor.nodeData "winnow";
