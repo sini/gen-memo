@@ -8,7 +8,7 @@
 }:
 let
   evaluate = opts: genMemo.evaluate opts engine;
-  override = genMemo.override engine;
+  splice = genMemo.splice engine;
 
   # a depends on b depends on c (edges a=["b"], b=["c"], c=[]) — consumer→producer.
   accessor = fx.mkPlaneAccessor {
@@ -113,7 +113,7 @@ let
     inherit hashOf;
   };
   # override fnode's tag := 5. cone = {fnode, consumer}; both recomputed.
-  fnOverridden = override fnCtx "fnode" { tag = 5; };
+  fnOverridden = splice fnCtx "fnode" { tag = 5; };
   # ground truth: a full rebuild with fnode's tag replaced.
   fnAcc' = fnAccessor // {
     nodeData = id: if id == "fnode" then { tag = 5; } else fnAccessor.nodeData id;

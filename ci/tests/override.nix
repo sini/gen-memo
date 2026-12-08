@@ -9,7 +9,7 @@
 }:
 let
   evaluate = opts: genMemo.evaluate opts engine;
-  override = genMemo.override engine;
+  splice = genMemo.splice engine;
   affectedSet = genMemo.affectedSet engine;
   inherit (genMemo) dirtySet;
 
@@ -23,7 +23,7 @@ let
         accessor = c.acc;
         inherit (c) recompute hashOf;
       };
-      overridden = override ctx c.changedId c.newDecls;
+      overridden = splice ctx c.changedId c.newDecls;
       oracle = evaluate { } {
         accessor = c.acc';
         inherit (c) recompute hashOf;
@@ -75,7 +75,7 @@ let
     hashOf = absHashOf;
   };
   # ctx.store.l = |30 - 50| = 20. Override to weight 70 ⇒ |70 - 50| = 20 (collision).
-  ovCollision = override collisionCtx "l" { weight = 70; };
+  ovCollision = splice collisionCtx "l" { weight = 70; };
   collisionAffected =
     (affectedSet collisionCtx (
       collisionAcc
@@ -132,7 +132,7 @@ let
     recompute = poisonUpper;
   };
   # override c := 70 (|70-50| = 20 == old |30-50| = 20 ⇒ c's hash does NOT move).
-  ovPoison = override poisonedChainCtx "c" { weight = 70; };
+  ovPoison = splice poisonedChainCtx "c" { weight = 70; };
   needsEvalSkipsPoison = (builtins.tryEval (builtins.deepSeq ovPoison.store true)).success;
   # the poison is real: a from-scratch build DOES recompute a/b and hits it.
   poisonChainIsReal =
@@ -149,7 +149,7 @@ let
   # --- trace of a REUSED cone node stays byte-identical to the prior trace ---
   # Override c to a colliding value: b is in the cone but REUSED (not affected), so
   # b's trace entry must be the SAME record as ctx.trace.b (re-hash only AFFECTED).
-  ovCollisionChain = override collisionChainCtx "c" { weight = 70; };
+  ovCollisionChain = splice collisionChainCtx "c" { weight = 70; };
 
   # --- hand-computed pins (NOT oracle-derived): chain a->b->c ---
   pinRecompute =
@@ -188,14 +188,14 @@ let
 
   # override the leaf "c" := 200. cone = {c} ∪ dependents(c) = {a,b,c}.
   # c=200, b=10+200=210, a=1+210=211.
-  ovC = override pinCtx "c" { weight = 200; };
+  ovC = splice pinCtx "c" { weight = 200; };
 
   # override the root "a" := 5. cone = {a} (nothing depends on a). b,c reused.
   # a = 5 + b(110) = 115.
-  ovA = override pinCtx "a" { weight = 5; };
+  ovA = splice pinCtx "a" { weight = 5; };
 
   # chained: c:=200 then c:=300, vs a from-scratch build with c=300.
-  ovCC = override ovC "c" { weight = 300; };
+  ovCC = splice ovC "c" { weight = 300; };
   oracle300 = evaluate { } {
     accessor = pinAcc // {
       nodeData = id: if id == "c" then { weight = 300; } else pinAcc.nodeData id;
@@ -236,7 +236,7 @@ let
     recompute = pinRecompute;
     hashOf = pinHashOf;
   };
-  ovFan = override fanCtx "c" { weight = 100; };
+  ovFan = splice fanCtx "c" { weight = 100; };
 
   # --- fixed adversarial shapes (complement the 120 random DAGs) ---
   # soundOn: does a data-change override of `changedId` match a full rebuild?
@@ -248,7 +248,7 @@ let
         recompute = pinRecompute;
         hashOf = pinHashOf;
       };
-      ov = override c changedId newDecls;
+      ov = splice c changedId newDecls;
       acc' = accessor // {
         nodeData = id: if id == changedId then newDecls else accessor.nodeData id;
       };
@@ -353,14 +353,14 @@ in
     # The fused def threads a `pending` field: applyDelta appends the dirty seed,
     # propagate drains it and resets pending.dirty = []. A non-fused store-splice
     # would carry NO `pending`. So the presence of `pending` (and its quiescent
-    # reset) is the discriminating signature that `genMemo.override` resolves
-    # to drivers.override, not override.nix's plain splice.
-    test-override-is-fused = {
-      expr = (override pinCtx "c" { weight = 200; }) ? pending;
+    # reset) is the discriminating signature that `genMemo.splice` resolves
+    # to drivers.splice, not override.nix's plain splice.
+    test-splice-is-fused = {
+      expr = (splice pinCtx "c" { weight = 200; }) ? pending;
       expected = true;
     };
-    test-override-fused-quiescent = {
-      expr = (override pinCtx "c" { weight = 200; }).pending.dirty;
+    test-splice-fused-quiescent = {
+      expr = (splice pinCtx "c" { weight = 200; }).pending.dirty;
       expected = [ ];
     };
 

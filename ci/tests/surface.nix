@@ -38,9 +38,9 @@ in
     #
     # The three `warm*` names are the second migration, and TWO OF THEM ARE RENAMES rather than the
     # names their own library published. `override` was already taken here, by the store's fused
-    # `propagate ∘ applyDelta` — a different operation on a different object — and the module fold
-    # REFUSES a collision rather than resolving it by list position, so a name had to give. The
-    # prefix says which layer the fold operates at, which the bare name did not:
+    # `propagate ∘ applyDelta` (the export `splice`) — a different operation on a different object —
+    # and the module fold REFUSES a collision rather than resolving it by list position, so a name had
+    # to give. The prefix says which layer the fold operates at, which the bare name did not:
     #
     #   gen-resolve `override`     → `warmOverride`
     #   gen-resolve `warmResolve`  → `warmResolve`   (unchanged)
@@ -84,12 +84,12 @@ in
         "forceCtx"
         "mkAccessor"
         "needsEval"
-        "override"
         "propagate"
         "propagateEager"
         "restabilize"
         "retract"
         "runScc"
+        "splice"
         "support"
         "supportDirect"
         "verify"
@@ -103,6 +103,19 @@ in
         "whyNot"
         "whyNotFor"
       ];
+    };
+
+    # The fused `propagate ∘ applyDelta` is published as `splice`; gen-dispatch keeps `override`.
+    # The old name is gone, not aliased.
+    test-ruled-name-replaces-the-old = {
+      expr = {
+        splice = builtins.isFunction genMemo.splice;
+        override = genMemo ? override;
+      };
+      expected = {
+        splice = true;
+        override = false;
+      };
     };
 
     # The internal hash guards are reachable by direct import and NOT through the library value.

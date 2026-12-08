@@ -58,7 +58,7 @@
 }:
 let
   evaluate = opts: genMemo.evaluate opts engine;
-  override = genMemo.override engine;
+  splice = genMemo.splice engine;
   propagate = genMemo.propagate engine;
   propagateEager = genMemo.propagateEager engine;
   restabilize = genMemo.restabilize engine;
@@ -234,7 +234,7 @@ let
     recompute = drvValueRecompute;
     inherit hashOf;
   };
-  drvValueWarm = override drvValueCtx "shared" { w = 100; };
+  drvValueWarm = splice drvValueCtx "shared" { w = 100; };
   drvValueCold = evaluate { } {
     accessor = changedAccessor fleetAcc "shared" { w = 100; };
     recompute = drvValueRecompute;
@@ -288,8 +288,8 @@ in
 {
   flake.tests.byte-parity = {
     # ── Plain values: every decision path, against a cold build of the same edited input. ──
-    test-parity-override = {
-      expr = parityHolds (valueArgs (ctx: override ctx "shared" { w = 100; }));
+    test-parity-splice = {
+      expr = parityHolds (valueArgs (ctx: splice ctx "shared" { w = 100; }));
       expected = true;
     };
     test-parity-propagate = {
@@ -325,8 +325,8 @@ in
     };
 
     # ── Derivation identities as node values. ──
-    test-parity-override-derivations = {
-      expr = parityHolds (drvArgs (ctx: override ctx "shared" { w = 100; }));
+    test-parity-splice-derivations = {
+      expr = parityHolds (drvArgs (ctx: splice ctx "shared" { w = 100; }));
       expected = true;
     };
     test-parity-propagate-eager-derivations = {
@@ -349,7 +349,7 @@ in
     test-parity-derivation-fixture-yields-store-paths = {
       expr =
         let
-          p = parity (drvArgs (ctx: override ctx "shared" { w = 100; }));
+          p = parity (drvArgs (ctx: splice ctx "shared" { w = 100; }));
         in
         builtins.all (v: builtins.isString v && lib.hasPrefix builtins.storeDir v) (
           builtins.attrValues p.cold
@@ -368,7 +368,7 @@ in
             recompute = drvPathRecompute;
             inherit hashOf;
           };
-          p = parity (drvArgs (ctx: override ctx "shared" { w = 100; }));
+          p = parity (drvArgs (ctx: splice ctx "shared" { w = 100; }));
         in
         builtins.all (id: base.store.${id} != p.cold.${id}) [
           "shared"
@@ -421,7 +421,7 @@ in
             recompute = valueRecompute;
             inherit hashOf;
           };
-          warm = override ctx "shared" { w = 100; };
+          warm = splice ctx "shared" { w = 100; };
         in
         observeStore warm.store == observeStore ctx.store;
       expected = false;

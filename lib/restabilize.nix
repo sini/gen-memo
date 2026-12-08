@@ -208,7 +208,7 @@ let
     else
       throw "gen-memo: fixpoint did not converge: ${builtins.toJSON blame}";
 
-  # restabilize — the CYCLIC-CAPABLE analogue of `override`.
+  # restabilize — the CYCLIC-CAPABLE analogue of `splice`.
   #
   # `restabilize engine ctx changedId newDecls` replaces changedId's nodeData, then
   # re-solves ONLY the dependent cone of changedId — acyclic cone strata by

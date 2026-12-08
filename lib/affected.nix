@@ -6,7 +6,7 @@
 # A thin re-export of graph.dependentsOf over the ctx's accessor: everyone who
 # transitively depends on `id` in the relation the evaluator publishes
 # (single-target). It promises EDIT-ROOT CONES: queried
-# at an edit root, it is the set `override` must recompute when `id` changes.
+# at an edit root, it is the set `splice` must recompute when `id` changes.
 # It does NOT promise every dependent of a node that is not an edit root. An
 # evaluator that grows a node from a host has the grown node depend on its host
 # and carries the host's read of its own grown node by the host's edit, not by

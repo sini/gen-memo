@@ -33,11 +33,11 @@ Overriding host **h1** (`weight := 100`):
 1. **Cone-only recompute.** The dependent cone of `h1` is `{h1, h3, gw}` — only
    those recompute; `net` and `h2` are spliced from the prior store untouched.
    This is proven *rigorously and purely* by a **poisoned recompute** that throws
-   on the untouched nodes: `override` succeeds (`coneOnlyRecompute = true`) because
+   on the untouched nodes: `splice` succeeds (`coneOnlyRecompute = true`) because
    it never calls recompute on them, while a from-scratch build hits the poison
    (`poisonIsReal = true`). The asymmetry is the proof. Running the demo, the
    `recompute <id>` trace markers make the same point visible to the eye.
-2. **Soundness.** `override(ctx, h1, …).store` is byte-identical to a full rebuild
+2. **Soundness.** `splice(ctx, h1, …).store` is byte-identical to a full rebuild
    with `h1` changed (`resultEqualsFullRebuild = true`), and the untouched nodes
    are byte-identical to the prior store (`untouchedReused = true`). The override
    store is `{ net=10, h1=110, h2=12, h3=123, gw=245 }`.

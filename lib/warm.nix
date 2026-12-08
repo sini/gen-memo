@@ -290,7 +290,7 @@ in
 {
   inherit warmDecision;
 
-  # `warmOverride engine ctx id newDecls` (R7): positional, in `override`'s own
+  # `warmOverride engine ctx id newDecls` (R7): positional, in `splice`'s own
   # order — the id locates the edit and the new declarations are its subject, last.
   warmOverride =
     engine: ctx: id: newDecls:
