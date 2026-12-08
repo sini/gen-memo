@@ -1,8 +1,8 @@
 # drivers — Acar change/propagate split: applyDelta + propagate + force
 #
 # De-conflates Acar's change (δ ⊕ σ, instantaneous data-change) from propagate
-# (drain dirty-set to quiescence over the dependency cone). `override` is the
-# fused convenience: `override = propagate ∘ applyDelta`.
+# (drain dirty-set to quiescence over the dependency cone). `splice` is the
+# fused convenience: `splice = propagate ∘ applyDelta`.
 #
 # Theory citations:
 #   - Acar 2002 §4.3 (change), §4.5 (propagate algorithm), §7 (correctness)
@@ -228,15 +228,15 @@ rec {
       ctx = quiescent;
     };
 
-  # override — FUSED convenience: propagate ∘ applyDelta.
+  # splice — FUSED convenience: propagate ∘ applyDelta.
   # Byte-identical to v1 override on .store/.trace for data-change (edges fixed).
   # Additionally carries pending.dirty = [] (quiescent).
   #
   # FUSION LAW (data-change, edges fixed):
-  #   override (override ctx a x) b y == propagate (applyDelta (applyDelta ctx a x) b y)
+  #   splice (splice ctx a x) b y == propagate (applyDelta (applyDelta ctx a x) b y)
   # — deltas commute when targets disjoint; single union-cone fix reaches same
   # fixed point as chained fixes.
-  override =
+  splice =
     engine: ctx: changedId: newDecls:
     propagate engine (applyDelta ctx changedId newDecls);
 }

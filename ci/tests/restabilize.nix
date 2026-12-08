@@ -9,7 +9,7 @@
 }:
 let
   evaluate = opts: genMemo.evaluate opts engine;
-  override = genMemo.override engine;
+  splice = genMemo.splice engine;
   restabilize = genMemo.restabilize engine;
   # Curried on the evaluator's bounded-ascent driver, exactly as the three entries above are curried
   # on the engine. Applying it once here leaves every fixture and every cell below unchanged.
@@ -272,7 +272,7 @@ let
     weight = 100;
   };
   chainRestab = restabilize chainCtxFix chainChangedId chainNewDecls;
-  chainOverride = override chainCtxV1 chainChangedId chainNewDecls;
+  chainOverride = splice chainCtxV1 chainChangedId chainNewDecls;
   # Pinned expected store after c := 100: c=100, b=20+100=120, a=10+120=130.
   chainExpectedStore = {
     c = 100;

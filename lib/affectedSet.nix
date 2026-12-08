@@ -11,7 +11,7 @@
 # node is gated on needsEval (RTD 1983 §5.3 NeedToBeEvaluated, PRE-cutoff), and
 # AFFECTED is POST-filtered from the resulting hashes. This is exactly override's
 # splice generalized to a multi-id change — so `affectedSet`'s `affected` is identical
-# to the set `override` re-hashes, and `affected ⊆ cone` by construction.
+# to the set `splice` re-hashes, and `affected ⊆ cone` by construction.
 #
 # `needsEval` is imported from strategies.nix — the ONE definition (no inlined
 # parallel predicate). hashMoved (lib/hash.nix §3.5 gate) is null-safe: a

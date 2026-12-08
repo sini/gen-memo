@@ -122,7 +122,7 @@ let
     recompute = acc: store: id: /* … */;   # the node-eval
     hashOf = v: builtins.hashString "sha256" (builtins.toJSON v);
   };
-  after = genMemo.override engine ctx "someNode" { newData = 1; };
+  after = genMemo.splice engine ctx "someNode" { newData = 1; };
 in
 after.store                                # the prior store, spliced
 ```
@@ -193,7 +193,7 @@ warmTrace edited decision
 ```
 
 **Which exports take the engine.** Every operation that reaches a store takes it as its FIRST
-operand (`evaluate` after its options): `evaluate`, `override`, `propagate`, `force`, `forceCtx`, `retract`, `applyEdgeDelta`,
+operand (`evaluate` after its options): `evaluate`, `splice`, `propagate`, `force`, `forceCtx`, `retract`, `applyEdgeDelta`,
 `affectedSet`, `restabilize`, `propagateEager`, and the two warm folds. The rest — the pure queries,
 the strategy predicates, the two observations, `applyDelta`, `batch`, `runScc`, `mkAccessor` — do
 not, because they populate no store.
@@ -225,7 +225,7 @@ are not the same predicate under three names.
 | `applyDelta`         | Data change only: rewrite one node's data, mark it pending, recompute nothing  |
 | `batch`              | Fold `applyDelta` over several deltas                                          |
 | `propagate`          | Drain the pending set to quiescence over the union cone                        |
-| `override`           | The fused convenience — propagate after applyDelta                             |
+| `splice`             | The fused convenience — propagate after applyDelta                             |
 | `force` / `forceCtx` | Pull semantics: drain, then read a value (or the quiescent context)            |
 | `propagateEager`     | The cut-heavy fast path: rank-ordered push that recomputes only enqueued nodes |
 
@@ -280,7 +280,7 @@ against itself, so for an argument carrying a function there is no equality that
 | Export                      | What it does                                                                        |
 | --------------------------- | ----------------------------------------------------------------------------------- |
 | `runScc`                    | Solve one strongly connected component to its least fixed point                     |
-| `restabilize`               | The cyclic-capable analogue of `override`                                           |
+| `restabilize`               | The cyclic-capable analogue of `splice`                                             |
 | `support` / `supportDirect` | The transitive (or immediate) declared producers of a node                          |
 | `why`                       | The verdict an override would produce for a node: recomputed, cutoff or unaffected  |
 | `whyNot`                    | The same as a total record — `{ reason; at }` for every verdict                     |
@@ -329,7 +329,7 @@ which it must be revisited; `ci/tests/accessor-modes.nix` pins both halves.
 
 ## Scope and Soundness
 
-- **`override` is a DATA-change operation.** It replaces one node's data; edges are fixed. Its
+- **`splice` is a DATA-change operation.** It replaces one node's data; edges are fixed. Its
   soundness claim is "data-change override equals a full rebuild", not unconditional soundness.
   Topology changes go through `retract` / `applyEdgeDelta`, which rebuild the accessor and re-run a
   located cycle check.

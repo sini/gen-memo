@@ -17,7 +17,7 @@
 }:
 let
   evaluate = opts: genMemo.evaluate opts engine;
-  override = genMemo.override engine;
+  splice = genMemo.splice engine;
   retract = genMemo.retract engine;
   applyEdgeDelta = genMemo.applyEdgeDelta engine;
 
@@ -151,7 +151,7 @@ let
   #   (3) applyEdgeDelta b := [] (b stops reading c)
   # Final topology: nodes {b,c}, edges b→[] , c→[]; data c=200, b=10.
   #   b=10, c=200.
-  chainStep1 = override chainCtx "c" { weight = 200; };
+  chainStep1 = splice chainCtx "c" { weight = 200; };
   chainStep2 = retract chainStep1 "a" null; # default error; a has no in-edges
   chainStep3 = applyEdgeDelta chainStep2 "b" [ ];
   # oracle: the thrice-edited from-scratch build.

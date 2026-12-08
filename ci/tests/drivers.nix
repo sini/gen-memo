@@ -2,7 +2,7 @@
 #
 # Locks the de-conflated change-vs-propagate semantics (Acar 2002 §4.3 change,
 # §4.5 propagate-to-quiescence) and the fused law (§7 correctness): the chained
-# `override` and the `batch |> propagate` agree on the store, and both agree
+# `splice` and the `batch |> propagate` agree on the store, and both agree
 # with a from-scratch build over the same deltas. `force` is the Hammer 2014
 # Adapton demand/pull entry point (full-drain G1: not selective per-edge).
 {
@@ -16,7 +16,7 @@
 }:
 let
   evaluate = opts: genMemo.evaluate opts engine;
-  override = genMemo.override engine;
+  splice = genMemo.splice engine;
   propagate = genMemo.propagate engine;
   force = genMemo.force engine;
   forceCtx = genMemo.forceCtx engine;
@@ -80,7 +80,7 @@ let
   drainedC = propagate staleC;
   drainedPending = drainedC.pending.dirty;
   # drained store equals the eager fused override store (change then drain == override).
-  ovC = override chainCtx "c" { weight = 200; };
+  ovC = splice chainCtx "c" { weight = 200; };
   drainEqualsOverride = drainedC.store == ovC.store;
 
   # propagate on an ALREADY-quiescent ctx is a no-op on store/trace (idempotent).
@@ -163,7 +163,7 @@ let
         ]
       );
       # chained path: override twice (each = propagate ∘ applyDelta).
-      chainPath = override (override ctx c.changedId c.newDecls) id2 d2;
+      chainPath = splice (splice ctx c.changedId c.newDecls) id2 d2;
       # oracle: a from-scratch build over BOTH data-changes.
       acc'' = c.acc // {
         nodeData =
@@ -345,12 +345,12 @@ let
         hashOf = cyclicHashOf;
       };
   # p is the producer feeding the SCC: an override of p puts {x,y} in the cone.
-  overrideReachesCycle = builtins.tryEval (override cyclicCtx "p" { weight = 50; });
+  overrideReachesCycle = builtins.tryEval (splice cyclicCtx "p" { weight = 50; });
   propagateReachesCycle = builtins.tryEval (propagate (applyDelta cyclicCtx "p" { weight = 50; }));
   # c is downstream of the SCC but its OWN data-change cone is just {c} — nothing
   # depends on c, so the edit never reaches {x,y}. Measured: this
   # must keep working — the guard is scoped to the touched cone, not the whole ctx.
-  overrideMissesCycle = builtins.tryEval (override cyclicCtx "c" { weight = 999; });
+  overrideMissesCycle = builtins.tryEval (splice cyclicCtx "c" { weight = 999; });
 in
 {
   flake.tests.drivers = {
@@ -381,7 +381,7 @@ in
       expr = drainedPending;
       expected = [ ];
     };
-    test-propagate-equals-override = {
+    test-propagate-equals-splice = {
       expr = drainEqualsOverride;
       expected = true;
     };

@@ -25,7 +25,7 @@
 # acyclicity via graph.cycles and throws a *located* blame on a cycle — catchable
 # via builtins.tryEval, never Nix's uncatchable infinite recursion inside the
 # scheduler's loop; the precheck is the rebuilder's, and the termination it buys is
-# the scheduler's. Returns a BuiltCtx threading everything `override` needs to splice
+# the scheduler's. Returns a BuiltCtx threading everything `splice` needs to splice
 # incrementally. The engine is NOT among the threaded fields — it is supplied at every
 # entry and stored nowhere, so nothing the plane carries forward is an evaluator.
 #

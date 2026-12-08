@@ -11,7 +11,7 @@
 { genMemo, engine }:
 let
   evaluate = opts: genMemo.evaluate opts engine;
-  override = genMemo.override engine;
+  splice = genMemo.splice engine;
   inherit (genMemo) dirtySet;
 
   # Hand-written accessor (the demo needs no gen-graph constructor; build wires
@@ -79,7 +79,7 @@ let
   newDecls = {
     weight = 100;
   };
-  overridden = override ctx changedId newDecls;
+  overridden = splice ctx changedId newDecls;
 
   # Ground truth: a full rebuild with h1's data replaced.
   fleet' = fleet // {
@@ -103,7 +103,7 @@ let
   poisonedCtx = ctx // {
     recompute = poison;
   };
-  overrideWithPoison = override poisonedCtx changedId newDecls;
+  overrideWithPoison = splice poisonedCtx changedId newDecls;
   fullBuildWithPoison = evaluate { } {
     accessor = fleet;
     recompute = poison;

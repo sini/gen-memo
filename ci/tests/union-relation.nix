@@ -43,7 +43,7 @@
 }:
 let
   evaluate = opts: genMemo.evaluate opts engine;
-  override = genMemo.override engine;
+  splice = genMemo.splice engine;
   inherit (genMemo) verify;
 
   # ---- THE FIXTURE ----------------------------------------------------------------------------
@@ -253,7 +253,7 @@ in
     # ★★★ THE FIXED BEHAVIOUR. `e` is a structural-only child of `p`. Changing it moves `p`, because
     # the union puts `e` in `p`'s dependency relation: p = 2 + c(100) + e(9999) + d(10).
     test-union-propagates-a-structural-only-child-change = {
-      expr = (override uCtx "e" { weight = 9999; }).store."p";
+      expr = (splice uCtx "e" { weight = 9999; }).store."p";
       expected = 10111;
     };
 
@@ -263,7 +263,7 @@ in
     # the defect exists in the relation it names, so that a change restoring that relation is
     # caught by the pair of cells rather than by neither.
     test-seed-declared-only-serves-a-stale-parent = {
-      expr = (override dCtx "e" { weight = 9999; }).store."p";
+      expr = (splice dCtx "e" { weight = 9999; }).store."p";
       expected = 112;
     };
 
@@ -271,7 +271,7 @@ in
     # child. Without this, the stale serve above is indistinguishable from a fixture in which
     # nothing propagates at all — the cell would pass a totally inert plane.
     test-control-declared-only-propagates-a-declared-child-change = {
-      expr = (override dCtx "c" { weight = 999; }).store."p";
+      expr = (splice dCtx "c" { weight = 999; }).store."p";
       expected = 1011;
     };
 
@@ -288,7 +288,7 @@ in
     # would double-count `c` here and yield 3010, which is the arithmetic form of the same defect
     # `test-o4-seeded-raw-trace-loses-reuse` catches as a reuse loss.
     test-union-counts-the-overlapping-child-once = {
-      expr = (override uCtx "c" { weight = 999; }).store."p";
+      expr = (splice uCtx "c" { weight = 999; }).store."p";
       expected = 2011;
     };
   };
