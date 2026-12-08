@@ -9,7 +9,7 @@
 # which needs the AFFECTED set) is broken WITHOUT observing force-order: the scheduled
 # DOMAIN is the over-approx cone (so reused deps fall through to ctx.store), each cone
 # node is gated on needsEval (RTD 1983 §5.3 NeedToBeEvaluated, PRE-cutoff), and
-# AFFECTED is POST-filtered from the resulting hashes. This is exactly override's
+# AFFECTED is POST-filtered from the resulting hashes. This is exactly `splice`'s
 # splice generalized to a multi-id change — so `affectedSet`'s `affected` is identical
 # to the set `splice` re-hashes, and `affected ⊆ cone` by construction.
 #
@@ -61,7 +61,7 @@ in
       cyclicInCone = builtins.filter (id: coneSet ? ${id}) (graph.cycles (graphView accessor'));
       newHashOf = id: hashGuarded ctx.hashOf builtStore.${id};
 
-      # THE DECISION, computed here and applied by the engine (identical to override's):
+      # THE DECISION, computed here and applied by the engine (identical to `splice`'s):
       # a cone node is recomputed iff it is a changed id, has a null hash, or has a
       # moved-hash in-cone dep; otherwise its prior value is reused. needsEval takes a
       # single changedId, so for the multi-id change a node must recompute iff ANY

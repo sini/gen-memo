@@ -105,7 +105,7 @@ import (fetchTarball "https://github.com/sini/gen-memo/archive/main.tar.gz") {
 
 The standalone entry is a function of the library's dependencies, per the gen root-file convention.
 
-### A first build and override
+### A first build and splice
 
 Every entry point that reaches a store takes the ENGINE first among its operands. The plane decides reuse and never
 evaluates, so it populates no store of its own: it hands the engine a domain, a base and a decision,

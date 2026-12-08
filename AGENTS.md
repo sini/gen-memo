@@ -11,7 +11,7 @@ the result and visible only in the work avoided.
 
 **Three migrations have LANDED.** What is here: the flat relocatable result store
 and its verifying trace, the three reuse predicates, the dirty cone and the exact affected set, the
-change/propagate split with its fused override, the cut-heavy eager push, the structural deltas, the
+change/propagate split with its fused `splice`, the cut-heavy eager push, the structural deltas, the
 provenance reads and the per-SCC solver — 24 exports from the retiring rebuilder library, whose
 shell and name retire with them; the **warm fold and override cone** from gen-resolve, three
 exports more; and gen-flake's **compose warm/override/trace** arm, which arrived as the two

@@ -94,8 +94,8 @@ let
   untouched = builtins.filter (id: !(builtins.elem id cone)) fleet.nodes; # {net, h2}
 
   # Poison proof of cone-only recompute: a recompute that THROWS on the untouched
-  # nodes. override must never call it on them (it splices their prior values), so
-  # the override succeeds; a from-scratch build, which recomputes everything, hits
+  # nodes. `splice` must never call it on them (it splices their prior values), so
+  # the splice succeeds; a from-scratch build, which recomputes everything, hits
   # the poison and fails. The asymmetry IS the proof.
   poison =
     acc: s: id:
@@ -127,11 +127,11 @@ in
   untouchedNodes = builtins.sort builtins.lessThan untouched; # [ h2 net ]
 
   # --- the thesis, as booleans ---
-  # override == a full re-eval with h1 changed (soundness).
+  # splice == a full re-eval with h1 changed (soundness).
   resultEqualsFullRebuild = overridden.store == fullRebuild.store;
   # untouched nodes are reused byte-for-byte from the prior store.
   untouchedReused = builtins.all (id: overridden.store.${id} == ctx.store.${id}) untouched;
-  # override never recomputes the poisoned untouched nodes … (deepSeq forces the
+  # splice never recomputes the poisoned untouched nodes … (deepSeq forces the
   # store values, not just the attrset spine, so a poison throw would surface).
   coneOnlyRecompute = (builtins.tryEval (builtins.deepSeq overrideWithPoison.store true)).success;
   # … whereas a full build does (proving the poison is real, not vacuous).

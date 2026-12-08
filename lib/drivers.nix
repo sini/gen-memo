@@ -11,7 +11,7 @@
 #     Adapton's selective per-edge repair — dropped S6)
 #
 # ACYCLIC-ONLY, ENFORCED AT `propagate`. This is restabilize.nix's
-# stated counterpart ("the CYCLIC-CAPABLE analogue of override") and carries none of
+# stated counterpart ("the CYCLIC-CAPABLE analogue of `splice`") and carries none of
 # that file's SCC machinery — no runScc, no lattices, no condensation fold.
 # `engine.schedule`'s knot (reference/schedule.nix) is a bare `prelude.fix` with no
 # ascent logic of its own; measured directly: handing it a cone that reaches a
