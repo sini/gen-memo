@@ -224,8 +224,8 @@ let
     genScope.mkRoots {
       inherit kinds kindById;
       decls = declsAt e;
-      parentGraph = genScope.overlay (genScope.vertex "r") (
-        genScope.edge {
+      parentGraph = genScope.graph.overlay (genScope.graph.node "r") (
+        genScope.graph.edge {
           from = "p@c";
           to = "p";
         }

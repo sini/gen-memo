@@ -34,7 +34,7 @@ let
     v:
     genScope.mkRoots {
       kinds = hostKinds;
-      importGraph = genScope.edge {
+      importGraph = genScope.graph.edge {
         from = "consumer";
         to = "producer";
       };

@@ -34,7 +34,7 @@ let
     extra: cv:
     genScope.mkRoots {
       kinds = hostKinds;
-      parentGraph = genScope.edge {
+      parentGraph = genScope.graph.edge {
         from = "child";
         to = "parent";
       };

@@ -204,8 +204,8 @@ let
         z.v = 0;
       }
       // e;
-      parentGraph = genScope.overlays (
-        map genScope.edge [
+      parentGraph = genScope.graph.overlays (
+        map genScope.graph.edge [
           {
             from = "k1";
             to = "p";
