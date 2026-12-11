@@ -59,15 +59,18 @@ let
     } "lazy")
     (genScope.mkKind {
       below = [ "plain" ];
-      spawns.plain = copy;
+      spawns.plain.produced = "plain";
+      spawns.plain.builder = copy;
     } "sp")
     (genScope.mkKind {
       below = [ "plain" ];
-      spawns.plain = h: id: { "${id}-c".decls.defs = (h.node "x").decls.defs; };
+      spawns.plain.produced = "plain";
+      spawns.plain.builder = h: id: { "${id}-c".decls.defs = (h.node "x").decls.defs; };
     } "spx")
     (genScope.mkKind {
       below = [ "sp" ];
-      spawns.sp = copy;
+      spawns.sp.produced = "sp";
+      spawns.sp.builder = copy;
     } "sp2")
     # Membership that an edit grows: one `nta` child per key of the host's first definition, and one
     # spawned child per entry of `decls.kids`.
@@ -83,7 +86,8 @@ let
     } "fan")
     (genScope.mkKind {
       below = [ "plain" ];
-      spawns.plain =
+      spawns.plain.produced = "plain";
+      spawns.plain.builder =
         h: id:
         builtins.listToAttrs (
           map (k: {

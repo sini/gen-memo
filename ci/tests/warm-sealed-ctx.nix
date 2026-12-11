@@ -175,7 +175,8 @@ let
     (genScope.mkKind { nta.x = fan; } "fan")
     (genScope.mkKind {
       below = [ "plain" ];
-      spawns.plain = spawnKids;
+      spawns.plain.produced = "plain";
+      spawns.plain.builder = spawnKids;
     } "sp")
   ];
   relScopeAt =
