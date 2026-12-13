@@ -8,10 +8,16 @@
 # binds no self-referential store of its own and produces no node value by applying a caller's
 # computation. The evaluator handed in is the sole recompute engine.
 #
-# The engine carries two capabilities and this fold uses both: `foldEquations`, the entry that seals
-# a cold fold and, handed a prior and a decision, the warm one, and `schedule`, which the memo ctx
-# below needs because `evaluate` takes an engine for exactly the same reason this fold does. They are
-# one record because they are one thing — the evaluation environment the caller already has.
+# The fold reads one capability off the engine: `foldEquations`, the entry that seals a cold fold
+# and, handed a prior and a decision, the warm one. It is the evaluation environment the caller
+# already has, so the record may carry more and the fold reads nothing else.
+#
+# THE FOLD AUTHORS NO FINGERPRINT. The warm decision is the dirty cone and reads no hash, so a
+# comparison here has no reader. Where one is needed, the hash plane takes the caller's `hashOf`
+# (`evaluate`, `affectedSet`), and the library supplies none: a `1` edited to `1.0` is observable
+# (`builtins.typeOf`, `1 / 2` against `1.0 / 2`), and only the caller can say which edits its
+# dependents can tell apart. No memo ctx is built over the warm evaluation, since reuse across
+# evaluations would need a prior this plane did not produce.
 #
 # THE WARM PASS IS SEALED BY THE ENTRY THAT SEALS A COLD ONE. The ctx this fold returns is a plane
 # output, so its accessor, its relation and its trace must be what a cold fold of the edited data
@@ -91,7 +97,6 @@
 { prelude, graph, ... }:
 let
   inherit (import ./dirtySet.nix { inherit prelude graph; }) dirtySet;
-  evaluate = (import ./build.nix { inherit prelude graph; }).cores.evaluate;
 
   # The declaration keys whose presence in an edit moves an EDGE rather than a value. The fold below
   # decides reuse from a cone read over the topology as it stands; an edit that reshapes the graph
@@ -105,18 +110,6 @@ let
     "parent"
   ];
   changesTopology = newDecls: builtins.any (k: newDecls ? ${k}) edgeKeys;
-
-  # The projection over a prior evaluation, performed FROM THE ACCESSOR on demand. It is not an
-  # artefact this plane constructs and carries: every value in it is fetched through the facade at
-  # the moment it is read, so there is no second place where results live.
-  priorProjection =
-    prior: id:
-    builtins.listToAttrs (
-      map (a: {
-        name = a;
-        value = prior.get id a;
-      }) (prior.resolutional id)
-    );
 
   # The kind an identity was minted under, read off the identity itself. `hashIdentity` emits
   # `"<kind>:<sha256>"`, so the kind travels IN the datum and the refusal needs no second argument
@@ -265,27 +258,8 @@ let
                   if ctx ? declaredDependencies then builtins.typeOf ctx.declaredDependencies else "no such field"
                 }. The warm pass is armed with the relation the cold fold was armed with, and a ctx that carries none would be served reads the cold fold refuses.";
           };
-      eval' = sealed.eval;
-
-      # A memo ctx over the warm evaluation, LAZY and forced by nothing on this path. Its recompute
-      # reads its own paired evaluation, so its hashes describe that evaluation and no other. It is
-      # the hook a reuse layer ACROSS evaluations would enter through, and that layer is a recorded
-      # growth path rather than shipped scope: taking it means handing the plane a prior it did not
-      # produce, which no instrument here can tell from a matching one, and it may not be taken
-      # until one exists.
-      builtCtx' = evaluate { } engine {
-        inherit (sealed) accessor;
-        recompute =
-          _acc: _store: nid:
-          priorProjection eval'.facade nid;
-        hashOf = v: builtins.hashString "sha256" (builtins.toJSON v);
-      };
     in
-    ctx
-    // sealed
-    // {
-      builtCtx = builtCtx';
-    };
+    ctx // sealed;
 in
 {
   inherit warmDecision;

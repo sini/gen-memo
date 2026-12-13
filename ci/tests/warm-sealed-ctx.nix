@@ -527,27 +527,6 @@ in
       );
       expected = "prior";
     };
-    # The memo ctx the fold returns beside the seal traces the same relation: its trace is built over
-    # the returned accessor, so the grown spawn and the moved selection are in it.
-    test-the-returned-memo-ctx-traces-the-warm-relation = {
-      expr =
-        let
-          grown = (relWarm relCold edits.ES).builtCtx.trace;
-          selected = (relWarm relCold edits.EP).builtCtx.trace;
-        in
-        {
-          grown = try (if grown ? "s-b" then grown."s-b".deps else "absent");
-          selected = try selected.p.deps;
-        };
-      expected = {
-        grown = [ "s" ];
-        selected = [
-          "k1"
-          "k2"
-        ];
-      };
-    };
-
     # ── THE ENGINE RECORD ──
     # An engine carrying only `evalWarm`, the record this fold took before it was sealed through
     # `foldEquations`, is refused catchably (the message is pinned in `ci/tests-error.nix`).

@@ -61,6 +61,17 @@ let
   };
   affA = affectedSet ctx accA [ "a" ];
 
+  # Leaf c re-declared as 100.0 (a float equal under `==`) and as 100 (the same int). The caller's
+  # `hashOf` is the only fingerprint, and it separates the two numeric classes.
+  accFloat = acc // {
+    nodeData = id: if id == "c" then { weight = 100.0; } else acc.nodeData id;
+  };
+  affFloat = affectedSet ctx accFloat [ "c" ];
+  accSame = acc // {
+    nodeData = id: if id == "c" then { weight = 100; } else acc.nodeData id;
+  };
+  affSame = affectedSet ctx accSame [ "c" ];
+
   # --- value-collision: abs(weight - 50) so a changed-weight can keep its value ---
   absRecompute =
     a: _s: id:
@@ -227,6 +238,31 @@ in
     test-reused-on-collision = {
       expr = affColl.reused;
       expected = [ "l" ];
+    };
+
+    # ===== 1 vs 1.0: equal under `==`, observable to a dependent, so never cut off =====
+    test-int-to-float-edit-is-not-cut-off = {
+      expr = builtins.sort builtins.lessThan affFloat.affected;
+      expected = [
+        "a"
+        "b"
+        "c"
+      ];
+    };
+    # ===== the equal-value edit still cuts off, under the same caller `hashOf` =====
+    test-equal-value-edit-cuts-off = {
+      expr = {
+        inherit (affSame) affected;
+        reused = builtins.sort builtins.lessThan affSame.reused;
+      };
+      expected = {
+        affected = [ ];
+        reused = [
+          "a"
+          "b"
+          "c"
+        ];
+      };
     };
 
     # ===== function-bearing (hash = null) node is always affected (always-dirty) =====

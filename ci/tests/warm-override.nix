@@ -198,8 +198,8 @@ in
       expected = false;
     };
 
-    # The fold works over a CYCLIC declared-edge relation: `dependentsOf` is cycle-safe and the memo
-    # ctx the fold attaches is lazy, so the store's node-cycle check is never reached.
+    # The fold works over a CYCLIC declared-edge relation: `dependentsOf` is cycle-safe and the fold
+    # builds no memo store, so no node-cycle check is reached.
     test-cyclic-override-ok = {
       expr =
         let
@@ -215,15 +215,24 @@ in
       expected = 8;
     };
 
-    # The memo ctx the fold attaches is LAZY on the warm path and is a real ctx when forced: its
-    # store is keyed by the evaluation's own nodes. Forcing it here is what makes the laziness cell
-    # above mean something — an unforced field is trivially cycle-safe.
-    test-builtctx-forces-over-the-warm-eval = {
-      expr = builtins.sort builtins.lessThan (builtins.attrNames edited.builtCtx.store);
-      expected = [
-        "child"
-        "parent"
-      ];
+    # 1 EDITED TO 1.0 IS NOT CUT OFF. `1 == 1.0`, but a dependent can tell them apart (`typeOf`,
+    # `1 / 2` against `1.0 / 2`), so a fold that reused on a relation as coarse as `==` would serve
+    # the prior's int here. The fold authors no fingerprint and recomputes the edited cone.
+    test-int-to-float-edit-is-recomputed = {
+      expr =
+        let
+          w = warmOverride engine ctx "child" { v = 1.0; };
+        in
+        {
+          prior = builtins.typeOf (project ctx "child" "plus-one");
+          warm = builtins.typeOf (project w "child" "plus-one");
+          halved = project w "child" "self-v" / 2;
+        };
+      expected = {
+        prior = "int";
+        warm = "float";
+        halved = 0.5;
+      };
     };
   };
 }

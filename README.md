@@ -147,9 +147,9 @@ in
 after.eval.get "someHost" "resolved"       # re-derived; everything outside the cone is reused
 ```
 
-One engine record, two capabilities: `foldEquations` seals the warm evaluation, and `schedule`
-populates the memo context beside it. They travel together because they are one thing — the
-evaluation environment the caller already has.
+The warm fold reads one capability off the engine record: `foldEquations`, which seals the warm
+evaluation. It builds no memo context and authors no fingerprint; a hash comparison takes the
+caller's `hashOf`, as `evaluate` and `affectedSet` do.
 
 `ctx` is a resolved context, the seal `genScope.foldEquations` returns — the scope, the schedule,
 the settings, the accessor and a prior evaluation. The plane reads that prior through the
