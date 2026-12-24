@@ -178,16 +178,18 @@ let
   warmDecision =
     accessor: prior: seeds:
     let
-      reads = prelude.genAttrs accessor.nodes accessor.dependencies;
-      # A declared target may carry store-path string context; an attribute name may not.
-      isListed = target: reads ? ${builtins.unsafeDiscardStringContext target};
-      open = builtins.filter (id: !(builtins.all isListed reads.${id})) accessor.nodes;
-      listedReads = accessor // {
-        dependencies = id: builtins.filter isListed reads.${id};
-      };
       # Set rather than list: membership is asked once per node per attribute.
       dirty = prelude.genAttrs (
         if prior ? resolutional then
+          let
+            reads = prelude.genAttrs accessor.nodes accessor.dependencies;
+            # A declared target may carry store-path string context; an attribute name may not.
+            isListed = target: reads ? ${builtins.unsafeDiscardStringContext target};
+            open = builtins.filter (id: !(builtins.all isListed reads.${id})) accessor.nodes;
+            listedReads = accessor // {
+              dependencies = id: builtins.filter isListed reads.${id};
+            };
+          in
           dirtySet { accessor = listedReads; } (seeds ++ open)
         else
           dirtySet { inherit accessor; } seeds
