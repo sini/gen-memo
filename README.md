@@ -475,7 +475,9 @@ clause, and repeated here without re-measuring.
   prior evaluation's own accessor, live inside the same evaluation**, and its scope is
   intra-evaluation reuse — the override cone, and reuse across the many targets composed within one
   evaluation. What survives is the verifying-trace *shape*, the rebuilder/scheduler decomposition,
-  and the reuse decision itself. What does not is persistence across invocations, in any form.
+  and the reuse decision itself. What it does not hold today is persistence across invocations.
+  That is an open design question, not ruled out: `AGENTS.md` names the two shapes that would
+  restore it, neither built, and the prior-provenance instrument either one owes.
 
   **The store's flatness and relocatability are NOT Mokhov's.** §3.1 defines the Store and states
   neither property. They are this library's own claim about its own store, and are made in its own
@@ -631,7 +633,9 @@ a plane output must be byte-identical to a cold evaluation.
   token arm green. Reaching the reference scheduler from inside the plane is what would make it the
   plane's; being handed it at the call is what makes it the caller's. The path has its own cell,
   with the library's real `./hash.nix` imports as the live control.
-- **No cross-invocation persistence**, by design and by the narrowing above.
+- **No cross-invocation persistence today.** Reuse lies within one evaluation, by the narrowing
+  above. Reuse across separate invocations is an open design question, neither implemented nor
+  promised.
 - **`batch` layers its accessor overrides**, so N deltas leave an N-deep `nodeData` closure chain
   paid on every later read. Forcing the accumulator does not flatten it; only re-expressing the
   override as one data map would, and that is a change to what `applyDelta` means.
