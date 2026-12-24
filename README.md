@@ -356,9 +356,11 @@ which it must be revisited; `ci/tests/accessor-modes.nix` pins both halves.
   reuse. A declared name that never exists, a typo, makes its reader recompute on every warm edit too.
 - **Closing the relation is the caller's duty when the prior is no evaluator's.** `warmDecision` looks
   for open readers when the prior carries `resolutional`, as gen-scope's facade and its full evaluation
-  record do. Handed any other prior it takes the relation as given and calls an open reader clean.
+  record do. Handed any other prior it takes the relation as given: it refuses by name when an open
+  reader lies outside the cone of an edited id, since the unlisted child might lead to that id.
 - **`dirtySet` and `affected` do not look for open readers.** Called directly on a relation with an
-  unlisted target, they still answer without what lies beyond it.
+  unlisted target, they answer when every node that leads to that target is already in the cone or is
+  the id asked about. Otherwise they refuse by name, as gen-graph's `dependentsOf` does.
 - **A read of `self.allNodeIds` declares no edge.** A listed node that reads it keeps its old value
   when an edit grows or removes a node, unless something else puts it in the cone.
 - **Store equality is over hashable values.** A node whose value carries a function is sound by
