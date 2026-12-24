@@ -16,8 +16,8 @@
 # cross-invocation persistence and this plane claims none: what it reuses is a prior result held
 # live inside the SAME evaluation — the override cone, and reuse across the many targets composed
 # within one evaluation. The verifying-trace shape, the rebuilder/scheduler decomposition and the
-# reuse decision itself are Mokhov's and are carried; persistence across invocations is not, in any
-# form, and no file below may re-assert it.
+# reuse decision itself are Mokhov's and are carried; persistence across invocations is not held
+# today, and no file below may claim it as implemented; AGENTS.md names the open path.
 #
 # ★ CITATION PROVENANCE, stated here once for every file below, because the alternative is each
 # file reading as if its citation had been checked. Every primary cited below WITH A SECTION
