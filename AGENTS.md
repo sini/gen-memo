@@ -351,9 +351,9 @@ because a claim stated up front cannot be quietly exchanged for a weaker one onc
 a narrowing discovered later by reading the code is exactly that exchange.
 
 **What survives, and what does not.** Surviving: the verifying-trace *shape*, the
-rebuilder/scheduler decomposition, and the reuse decision itself. Not surviving: persistence across
-invocations, in any form. No part of this repository, and no library that takes its content, may
-re-assert it.
+rebuilder/scheduler decomposition, and the reuse decision itself. Not held today: persistence across
+invocations. No part of this repository, and no library that takes its content, may claim it as
+implemented; restoring it is the open path named below.
 
 **The growth path is NAMED, and it arrives owing an instrument.** Two shapes would restore
 persistence — a materialised carrier the caller supplies as an ordinary input, and
