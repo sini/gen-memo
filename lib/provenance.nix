@@ -23,7 +23,7 @@
 #
 #   why : the verdict an override of `changedId` would produce for `id`. Acar 2002
 #     §7 read-rule, reframed: l∈C → recomputed, cmp-unchanged → cutoff, l∉C →
-#     unaffected. `graph.canReach (graphView ctx.accessor) id changedId` is the single
+#     unaffected. `graph.canReach (walkView ctx.accessor) id changedId` is the single
 #     Θ( Σ_{u ∈ reach id} (1 + outdeg u) ) verdict fast path — reducing to the
 #     cone's size only at BOUNDED out-degree, Θ(n²) on a complete DAG, since the
 #     operator re-reads `edges` at every visit (forward edges — NOT transposed:
@@ -55,7 +55,7 @@ let
   # The cone operator, imported directly rather than reached through the library
   # value: one definition of the dependent cone, shared by the dual below.
   inherit (import ./dirtySet.nix args) dirtySet;
-  inherit (import ./graph-view.nix { }) graphView;
+  inherit (import ./graph-view.nix { }) walkView;
 
   # support : BuiltCtx -> id -> [id]
   # Transitive declared producers of `id`, sorted, `id` excluded. The relation is read
@@ -125,7 +125,7 @@ let
       # the change origin). interior p = prelude.init (prelude.tail p): tail drops `id`, init
       # drops `changedId` — a direct edge [id, changedId] has interior [].
       let
-        paths = graph.pathsBetween { } (graphView ctx.accessor) id changedId;
+        paths = graph.pathsBetween { } (walkView ctx.accessor) id changedId;
         # THE ORIGIN'S SELF-PATH IS THE SINGLETON, AND ITS INTERIOR IS EMPTY BY THE
         # DEFINITION ABOVE, not by a carve-out: `pathsBetween x x` is [ x ], whose endpoints
         # coincide, so no node lies strictly between them. `tail` leaves [ ] and `init [ ]`
@@ -186,7 +186,7 @@ let
     # forward edges (or IS changedId — the change origin, always recomputed). No
     # transpose: canReach already walks consumer→producer.
     _verdict ctx { inherit changedId cutoffs; } (
-      i: i == changedId || graph.canReach (graphView ctx.accessor) i changedId
+      i: i == changedId || graph.canReach (walkView ctx.accessor) i changedId
     ) id;
   why = prelude.door {
     name = "gen-memo.why";

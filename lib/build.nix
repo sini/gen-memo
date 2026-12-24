@@ -60,7 +60,7 @@
 let
   inherit (import ./hash.nix { }) hashGuarded;
   runScc = (import ./restabilize.nix { inherit prelude graph; }).cores.runScc;
-  inherit (import ./graph-view.nix { }) graphView;
+  inherit (import ./graph-view.nix { }) graphView walkView;
 
   # `evaluate { fixpoint ? null; } engine { accessor; recompute; hashOf; }` (R7).
   # The option is one closed set, first, checked when `evaluate opts` is formed. The three operands stay
@@ -121,7 +121,7 @@ let
             {
               why = "cycle";
               cycle = cyclic;
-              path = graph.pathsBetween { } (graphView accessor) a b;
+              path = graph.pathsBetween { } (walkView accessor) a b;
             };
 
           # The flat relocatable store (this library's own property, see the header).

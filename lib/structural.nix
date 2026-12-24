@@ -25,7 +25,7 @@
 { prelude, graph, ... }:
 let
   inherit (import ./hash.nix { }) hashGuarded;
-  inherit (import ./graph-view.nix { }) graphView;
+  inherit (import ./graph-view.nix { }) graphView walkView;
 
   # mkAccessor — full accessor record rebuild (v2 §3.4). Mirrors registry.nix
   # mkGraph: `dependencies` is wrapped with prelude.unique (the registry.nix:74 dedup),
@@ -106,7 +106,7 @@ let
           let
             o = builtins.head offenders;
           in
-          graph.pathsBetween { } (graphView accessor') o o;
+          graph.pathsBetween { } (walkView accessor') o o;
       };
     in
     if offenders == [ ] then

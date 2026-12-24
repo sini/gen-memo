@@ -79,7 +79,17 @@
 #
 # `dependencies` stays the authoritative name: this record is an ARGUMENT constructed at a call
 # boundary, never a second accessor, and nothing in the plane reads `edges` back off it.
+#
+# ★★ THE FORWARD WALKS TAKE THE RELATION ALONE (`walkView`). Given `nodes`, gen-graph's
+# `canReach` and `pathsBetween` read it as the relation's domain: they never ask an unlisted id
+# for its edges, and refuse an answer such an id could change, an unlisted start included. Here
+# `nodes` is the live set, not that domain (contract 1 above): `why` and `whyNot` walk from an id
+# the caller supplies, which need not be a node. And within `nodes` the walk loses nothing by not
+# saying so: `evaluate` refuses an accessor whose relation names an unlisted id from a node
+# (`ci/tests/built-ctx-closed.nix`), so the relation of a ctx it built is closed over `nodes`. The
+# view is a projection only because these walks read `edges` and nothing else.
 { }:
 {
   graphView = accessor: accessor // { edges = accessor.dependencies; };
+  walkView = accessor: { edges = accessor.dependencies; };
 }
