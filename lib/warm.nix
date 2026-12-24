@@ -47,8 +47,12 @@
 # the fact and does not go looking for it, which is the direction `isClean` already runs in.
 #
 # `isClean` IS THE COMPLEMENT OF THE DIRTY CONE, AND THE CONE IS READ RATHER THAN COMPUTED. The
-# edited ids together with their reverse-reachable dependents are `dirtySet`, which reads
-# `graph.dependentsOf`; every other node is clean. Reps–Teitelbaum–Demers 1983 §4.3: that is a SOUND
+# edited ids and the OPEN READERS, together with their reverse-reachable dependents, are `dirtySet`,
+# which reads `graph.dependentsOf`; every other node is clean. An open reader is a listed node with a
+# dependency the node list does not carry: a child built on demand, or one that does not exist yet.
+# No path through such a child can be followed, so its reader counts as changed on every edit. A
+# prior that is no evaluator's has its caller's relation taken as given: closing it is the caller's
+# duty. Reps–Teitelbaum–Demers 1983 §4.3: that is a SOUND
 # OVER-APPROXIMATION of AFFECTED and not AFFECTED itself — the paper states of its own set that
 # "AFFECTED is determined as a result of the updating process itself" — so the cone is always
 # correct to recompute and is never minimal. The hash post-filter that narrows it is `affectedSet`.
@@ -174,8 +178,20 @@ let
   warmDecision =
     accessor: prior: seeds:
     let
+      reads = prelude.genAttrs accessor.nodes accessor.dependencies;
+      # A declared target may carry store-path string context; an attribute name may not.
+      isListed = target: reads ? ${builtins.unsafeDiscardStringContext target};
+      open = builtins.filter (id: !(builtins.all isListed reads.${id})) accessor.nodes;
+      listedReads = accessor // {
+        dependencies = id: builtins.filter isListed reads.${id};
+      };
       # Set rather than list: membership is asked once per node per attribute.
-      dirty = prelude.genAttrs (dirtySet { inherit accessor; } seeds) (_: true);
+      dirty = prelude.genAttrs (
+        if prior ? resolutional then
+          dirtySet { accessor = listedReads; } (seeds ++ open)
+        else
+          dirtySet { inherit accessor; } seeds
+      ) (_: true);
     in
     {
       isClean = nid: !(dirty ? ${nid});
@@ -189,7 +205,8 @@ let
 
   # Splice a set of data-change edits into the roots, mark the union of their reverse cones dirty,
   # and hand the evaluator ONE warm pass. Batching is not an optimisation bolted onto the single
-  # case: the union of the cones is a single cone, so N edits cost one decision and one evaluation.
+  # case: the cone of the edits and the open readers is a single cone, so N edits cost one decision
+  # and one evaluation.
   warmSplice =
     engine: ctx: edits:
     assert

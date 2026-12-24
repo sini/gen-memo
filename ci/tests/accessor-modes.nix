@@ -4,7 +4,7 @@
 # oracle, and the two instantiations that ship differ in the relation's DOMAIN. The caller-built
 # relation is TOTAL over probed ids — the discovery feature depends on probing an id before it is a
 # member — while a substrate-contracted relation is FAIL-CLOSED, refusing a non-member by name.
-# The modes are disjoint by construction, so nothing here is a guard; these cells pin the two
+# The discovery walk belongs to the first alone, so nothing here is a guard; these cells pin the two
 # behaviours the documentation asserts, and the ONE place the two published provenance queries stop
 # agreeing.
 #

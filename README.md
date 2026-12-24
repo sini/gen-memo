@@ -30,14 +30,14 @@ and on no `<nixpkgs>`. A dedicated `purity` suite pins that as a checked propert
 
 ## Overview
 
-| Term         | Definition                                                                                                    |
-| ------------ | ------------------------------------------------------------------------------------------------------------- |
-| Store        | flat relocatable id-keyed result map `{ <id> = value; }` — plain values, not thunks closed over an evaluation |
-| Trace        | per-key `{ deps; hash }` verifying record                                                                     |
-| Cone         | the dependent cone of `x` — everyone who transitively depends on it                                           |
-| Dirty set    | changed ids together with their dependent cones (the cheap over-approximation)                                |
-| Affected set | the exact subset whose hash actually moved, discovered by the propagation                                     |
-| Splice       | `priorStore // fix-of-cone` — recompute the cone, reuse the rest                                              |
+| Term         | Definition                                                                                                            |
+| ------------ | --------------------------------------------------------------------------------------------------------------------- |
+| Store        | flat relocatable id-keyed result map `{ <id> = value; }` — plain values, not thunks closed over an evaluation         |
+| Trace        | per-key `{ deps; hash }` verifying record                                                                             |
+| Cone         | the dependent cone of `x` — everyone who transitively depends on it                                                   |
+| Dirty set    | changed ids together with their dependent cones (the cheap over-approximation); a warm decision adds its open readers |
+| Affected set | the exact subset whose hash actually moved, discovered by the propagation                                             |
+| Splice       | `priorStore // fix-of-cone` — recompute the cone, reuse the rest                                                      |
 
 The flatness and relocatability of the store are **this library's own design claims about its own
 store**, stated in its own voice. They are not attributed to any paper; see
@@ -239,11 +239,11 @@ are not the same predicate under three names.
 
 **The warm fold — reuse decided for an evaluator**
 
-| Export         | What it does                                                                                                                                                      |
-| -------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `warmDecision` | The decision itself: `isClean` (the complement of the dirty cone) and `reusable` (the evaluator's own resolutional vocabulary). Two total functions and no values |
-| `warmOverride` | Splice one node's declaration, decide, and hand the evaluator one warm pass                                                                                       |
-| `warmResolve`  | The batch form: N edits, one union cone, one pass                                                                                                                 |
+| Export         | What it does                                                                                                                                                                                                 |
+| -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `warmDecision` | The decision itself: `isClean` (the complement of the dirty cone, taken from the edits and the open readers) and `reusable` (the evaluator's own resolutional vocabulary). Two total functions and no values |
+| `warmOverride` | Splice one node's declaration, decide, and hand the evaluator one warm pass                                                                                                                                  |
+| `warmResolve`  | The batch form: N edits, one cone from the edits and the open readers, one pass                                                                                                                              |
 
 **The evaluator is a PARAMETER, not a dependency.** This library declares no evaluator input; the
 fold takes `{ foldEquations }` and calls it. So the call reads
@@ -311,13 +311,14 @@ agree on which ids `dependencies` will answer for. Which one you hold decides wh
   `applyEdgeDelta`'s new-producer sub-build and the `why` / `whyNot` walks depend on that totality:
   discovering an id that is not yet a member is how a fresh producer gets found and built.
 - **Substrate-contracted.** The relation is the normalized union of a structural and a declared
-  half, and it is **fail-closed** — a non-member id is refused by name. Its domain is exactly the
-  evaluated node set.
+  half, and it is **fail-closed** — it owes an answer at the evaluated node set and nowhere else.
 
-The two cannot meet by accident, because the membership contract bounds every id an edge names: the
-structural half is refused at the projection when an endpoint is not a node, and the declared half
-is contracted at minting. A contracted edge set therefore names only members, so the discovery walk
-has no foreign id to reach. Cross them deliberately and the boundary is **loud** — the membership
+A contracted edge may still *name* an id the node list does not carry. The structural half is
+refused at the projection when an endpoint is not a node, but a node may declare a read of a child
+that is built on demand, or that does not exist yet, and there is no member to name in its place.
+The warm decision answers for such an edge: it treats the reader as changed on every warm edit and
+never asks the relation about the unlisted child. The discovery walk belongs to the caller-built
+contract alone. Hand it a relation that refuses a non-member and the boundary is **loud** — the
 refusal fires at the first probe and the operation aborts naming the id.
 
 One asymmetry follows from this and is a stated fact rather than a bug: `why` decides cone
@@ -346,6 +347,20 @@ which it must be revisited; `ci/tests/accessor-modes.nix` pins both halves.
   reads soundness still rests on the relation OVER-DECLARING them.
   `ci/tests/warm-override-cross-node.nix` and `ci/tests/warm-read-seam.nix` witness the refusal and
   a served prior.
+- **A reader of an unlisted child is recomputed on every warm edit.** An *open reader* is a listed
+  node that declares a dependency the node list does not carry: a child built on demand, or one that
+  does not exist yet. No path through that child can be followed, so the reader, and everything that
+  depends on it, is recomputed on every warm edit, related or not. The result is what a fresh fold
+  gives; the price is reuse. A program whose nodes read only listed nodes pays none of it, one open
+  reader that nothing depends on costs little, and one that everything depends on costs almost all
+  reuse. A declared name that never exists, a typo, makes its reader recompute on every warm edit too.
+- **Closing the relation is the caller's duty when the prior is no evaluator's.** `warmDecision` looks
+  for open readers when the prior carries `resolutional`, as gen-scope's facade and its full evaluation
+  record do. Handed any other prior it takes the relation as given and calls an open reader clean.
+- **`dirtySet` and `affected` do not look for open readers.** Called directly on a relation with an
+  unlisted target, they still answer without what lies beyond it.
+- **A read of `self.allNodeIds` declares no edge.** A listed node that reads it keeps its old value
+  when an edit grows or removes a node, unless something else puts it in the cone.
 - **Store equality is over hashable values.** A node whose value carries a function is sound by
   being always-dirty, not by comparing equal.
 - **The cyclic path is outside the acyclic envelope.** Per-SCC convergence rests on the consumer's
@@ -370,7 +385,7 @@ nix-unit --flake ./ci#tests              # run everything; unguarded
 `_`-prefixed included — and the remedy is `git add` or a move. The unguarded forms read a
 git-filtered copy of the tree, so an untracked cell is silently absent and the run stays green.
 
-35 suites, 476 tests (`nix-unit --flake ./ci#tests` ⇒ `476/476 successful`). Beyond the migrated content's own, two are the plane's oracles, and one more, `gen-ci-examples`, is gen-harness's examples guard (declared in `ci/tests/examples.nix`, `gen.ci.examples`), holding that `examples/` directory names equal the declared names and that every declared example forces under `deepSeq`:
+37 suites, 495 tests (`nix-unit --flake ./ci#tests` ⇒ `495/495 successful`). Beyond the migrated content's own, two are the plane's oracles, and one more, `gen-ci-examples`, is gen-harness's examples guard (declared in `ci/tests/examples.nix`, `gen.ci.examples`), holding that `examples/` directory names equal the declared names and that every declared example forces under `deepSeq`:
 
 - **`byte-parity`** — the definition, armed: the same input evaluated twice, once with the decision
   forced to nothing-is-clean, compared on the image the admission projection produces wherever

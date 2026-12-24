@@ -27,23 +27,25 @@
 #      other way.
 #
 #   2. CONTRACTED MODE. A substrate hands the plane a relation that is the NORMALIZED UNION of a
-#      structural half and a declared half, and that relation is FAIL-CLOSED: a non-member id is
-#      refused BY NAME rather than answered. Its domain is exactly the evaluated node set.
+#      structural half and a declared half, and that relation is FAIL-CLOSED: it owes an answer at
+#      the evaluated node set and nowhere else, so a consumer asks it about listed ids only.
 #
-# ★★★ THE MODES ARE DISJOINT BY CONSTRUCTION, WHICH IS WHY THIS IS A DOMAIN STATEMENT AND NOT A
-# GUARD. A contracted accessor never legitimately meets a foreign id through `newEdges`, because
-# the MEMBERSHIP CONTRACT BOUNDS EVERY ID AN EDGE NAMES: the structural half is refused by name at
-# the projection when an endpoint is not a node of the evaluated graph, and the declared half is
-# contracted upstream at minting, where an unresolved reference is refused (ADR-0016 r7) instead of
-# travelling. An edge set drawn from that relation therefore names only members, so the walk that
-# would probe a non-member has nothing to probe it WITH. A consumer-side membership check here
-# would decide the same question a second time, at a site that guards a PATH rather than a
-# CONSTRUCT — the shape the codomain ruling declined on its own grounds.
+# ★★★ A CONTRACTED EDGE MAY STILL NAME AN ID THE NODE LIST DOES NOT CARRY. The structural half is
+# refused by name at the projection when an endpoint is not a node of the evaluated graph. The
+# declared half is not bounded that way: a node may declare a read of a child that is built on
+# demand, or that does not exist yet (gen-graph's `mkSpawnedNodeRef`), and a graph that grows has no
+# member to name in its place. The edge is true, so the consumer that would be misled by it is the
+# one that answers for it. That consumer is `warmDecision` (`warm.nix`): it counts a listed node
+# with an unlisted target as changed on every warm edit, hands gen-graph the relation restricted to
+# listed targets, and never asks the relation about an unlisted id.
+#
+# The DISCOVERY walk stays the caller-built mode's own. `newEdges` is not an operation on a
+# contracted accessor, so no membership check guards it here.
 #
 # ★★ AND THE BOUNDARY IS LOUD AT CONTACT, which is what makes this enforced documentation rather
-# than prose that fails open. Cross the modes anyway — hand a contracted accessor to a discovery
-# path — and the named membership refusal fires at the first probe and the operation aborts naming
-# the id. Nothing swallows it into a default. `ci/tests/accessor-modes.nix` measures that: the
+# than prose that fails open. Cross the modes anyway — hand a relation that refuses a non-member to a
+# discovery path — and the refusal fires at the first probe and the operation aborts naming the
+# id. Nothing swallows it into a default. `ci/tests/accessor-modes.nix` measures that: the
 # refusal surfaces, and the same fixture under a caller-built relation completes.
 #
 # ★★★ THE ONE SILENT CELL, NAMED HERE RATHER THAN LEFT TO BE DISCOVERED. `provenance.nix` publishes
@@ -62,8 +64,8 @@
 # `ci/tests/accessor-modes.nix` pins BOTH halves, so the pair cannot drift out of the documented
 # shape unnoticed.
 #
-# ★ RE-ENTRY CONDITION, so this statement carries its own expiry. The disjointness above rests on
-# every id an edge names being a member. If plane-side incremental EDIT SETS against contracted
+# ★ RE-ENTRY CONDITION, so this statement carries its own expiry. It rests on no plane operation
+# PROBING a contracted relation at an unlisted id. If plane-side incremental EDIT SETS against contracted
 # accessors are ever scoped — new nodes entering through deltas rather than through
 # re-evaluation — then a contracted accessor meets ids outside its node set BY DESIGN, the two
 # modes MEET, and this domain statement stops being sufficient. The question then returns as a real

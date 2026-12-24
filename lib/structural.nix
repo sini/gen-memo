@@ -38,7 +38,7 @@ let
   # the ids its input relation answered for. That is what lets the SAME constructor
   # serve both accessor contracts — the caller-built relation, total over probed ids,
   # and the substrate-contracted one, fail-closed off its node set. The two domains
-  # and why they cannot meet are stated once, at `graph-view.nix`.
+  # are stated once, at `graph-view.nix`.
   #
   # A graph accessor record is a DATA record (R5), so the argument stays
   # one open record: a `prelude.door` that refuses a missing field by name, catchably, when it is
@@ -260,13 +260,11 @@ in
   # IS THE SITE WHERE THAT MATTERS. `forwardReach` probes `dependencies` at an id that
   # is BY DEFINITION not yet a member — discovering ids outside the node set is the
   # feature, not an edge case — so this operation REQUIRES a relation total over
-  # probed ids. A substrate-contracted relation is fail-closed instead: it refuses a
-  # non-member by name. The two contracts and the argument that they cannot meet (a
-  # contracted edge set names only members, so there is no foreign id to walk to) are
-  # stated once at `graph-view.nix`; `ci/tests/accessor-modes.nix` measures both the
-  # probe and the refusal. Read that statement before adding a membership check here:
-  # under the ruled design there is nothing for it to catch, and it would decide a
-  # question the substrate has already answered.
+  # probed ids. A substrate-contracted relation is fail-closed instead: it owes no
+  # answer at a non-member. The two contracts are stated once at `graph-view.nix`;
+  # `ci/tests/accessor-modes.nix` measures both the probe and the refusal. Read that
+  # statement before adding a membership check here: this operation belongs to the
+  # caller-built contract, and a check would close the discovery it exists for.
   applyEdgeDelta =
     engine: ctx: changedId: newEdges:
     let
