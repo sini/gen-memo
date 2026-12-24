@@ -47,11 +47,24 @@ let
   inherit (import ./hash.nix { }) hashGuarded hashMoved;
   needsEval = (import ./strategies.nix { inherit prelude; }).cores.needsEval;
   inherit (import ./graph-view.nix { }) graphView;
+
+  # The fixpoint descriptor stays valid across a data change, which moves no edge. It is carried
+  # only where the ctx has one.
+  carriedFixpoint = ctx: if ctx ? fixpoint then { inherit (ctx) fixpoint; } else { };
+
+  # queuedNodes — the pending ids an operation other than `propagate` has to account for before it
+  # hands back a quiescent ctx. An id the store does not hold has no value to go stale: its new data
+  # is on the accessor and is read when an edge delta first builds it.
+  queuedNodes = ctx: builtins.filter (id: ctx.store ? ${id}) (ctx.pending.dirty or [ ]);
 in
 rec {
+  cores = { inherit carriedFixpoint queuedNodes; };
+
   # applyDelta — data-change only; return stale-pending ctx.
   # Rewrites changedId's nodeData, appends changedId to pending.dirty,
-  # recomputes NOTHING. The store/trace are out-of-sync until propagate.
+  # recomputes NOTHING. The store/trace are out-of-sync until the next operation that returns a
+  # recomputed ctx: `propagate`, or any of `propagateEager`, `retract`, `applyEdgeDelta` and
+  # `restabilize`, each of which accounts for the queue along with its own edit.
   # This is the pure set/force split: dirtiness as a VALUE, not a mutated flag.
   applyDelta =
     ctx: changedId: newDecls:
@@ -70,7 +83,8 @@ rec {
       pending = {
         dirty = pendingClean;
       };
-    };
+    }
+    // carriedFixpoint ctx;
 
   # batch — fold applyDelta over a list of deltas.
   # Acar Forgy N-token batch: one applyDelta per delta, then one propagate
@@ -203,7 +217,8 @@ rec {
           pending = {
             dirty = [ ];
           };
-        };
+        }
+        // carriedFixpoint ctx;
 
   # force — pull-semantics entry point: quiescent → value; pending → drain + read.
   # Adapton demand/pull interface. On a pending ctx, forces the full cone drain,

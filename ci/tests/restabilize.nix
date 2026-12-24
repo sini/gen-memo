@@ -410,9 +410,59 @@ let
         recompute = mixedRecompute;
         hashOf = mixedHashOf;
       };
+
+  queued = fx.queued { inherit genMemo engine; };
+  inherit (queued) settledAs allSettled queue;
 in
 {
   flake.tests.restabilize = {
+    # ===== edits still queued by `applyDelta` / `batch` are solved with this one =====
+    test-queued-edit-is-solved-on-an-acyclic-graph = {
+      expr = settledAs (queued.cold queued.chainEdges {
+        c = 200;
+        x = 5;
+      }) (restabilize (queued.pending // { fixpoint.lattices = { }; }) "x" { weight = 5; });
+      expected = allSettled {
+        a = 211;
+        b = 210;
+        c = 200;
+        x = 5;
+      };
+    };
+    test-queued-edit-below-a-cycle-is-solved-with-an-unrelated-one = {
+      expr = settledAs (queued.coldCycle queued.cycleEdges {
+        c = 200;
+        x = 5;
+      }) (restabilize queued.pendingCycle "x" { weight = 5; });
+      expected = allSettled {
+        a = 200;
+        b = 200;
+        c = 200;
+        x = 5;
+      };
+    };
+    test-the-explicit-edit-supersedes-the-queued-one-and-a-second-solve-follows = {
+      expr =
+        let
+          first = restabilize (queue queued.cycle [
+            {
+              id = "c";
+              weight = throw "gen-memo test: the superseded weight was read";
+            }
+          ]) "c" { weight = 300; };
+        in
+        settledAs (queued.coldCycle queued.cycleEdges {
+          c = 300;
+          x = 5;
+        }) (restabilize first "x" { weight = 5; });
+      expected = allSettled {
+        a = 300;
+        b = 300;
+        c = 300;
+        x = 5;
+      };
+    };
+
     # --- Fixture 1: Arntzenius Lemma-4 genuine-join reachability lfp ---
     test-reach-a = {
       expr = reachResult.a;

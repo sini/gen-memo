@@ -47,6 +47,7 @@
 let
   inherit (import ./hash.nix { }) hashGuarded hashMoved;
   inherit (import ./graph-view.nix { }) graphView;
+  inherit ((import ./drivers.nix { inherit prelude graph; }).cores) queuedNodes;
 
   # runScc — solve one SCC to its least fixed point (per-member iterate-from-⊥).
   #
@@ -284,14 +285,18 @@ let
       cond = graph.condensation (graphView accessor');
       cyclicSet = prelude.genAttrs cyclic (_: true);
 
-      # Dependent cone of changedId (reverse reachability; valid on cyclic
-      # graphs — Arntzenius 2016 reverse reachability).
-      cone = prelude.unique ([ changedId ] ++ graph.dependentsOf (graphView accessor') changedId);
+      # Dependent cone of changedId and of every queued id (reverse reachability; valid
+      # on cyclic graphs — Arntzenius 2016 reverse reachability). A queued id is solved
+      # here rather than drained first: `propagate` has no solver for a cyclic cone.
+      edited = [ changedId ] ++ queuedNodes ctx;
+      cone = prelude.unique (
+        edited ++ prelude.concatMap (graph.dependentsOf (graphView accessor')) edited
+      );
       coneSet = prelude.genAttrs cone (_: true);
 
       # Bottom-up fold (producers-first over the condensation), accumulator SEEDED
       # at ctx.store: non-cone strata are skipped (their ctx.store values are
-      # unaffected by a data change to changedId and stay), cone strata are
+      # unaffected by the edited ids' data and stay), cone strata are
       # re-solved reading acc (already-solved lower strata) as externals.
       solved = prelude.foldl' (
         acc: tag:

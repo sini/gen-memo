@@ -26,6 +26,20 @@
 let
   inherit (import ./hash.nix { }) hashGuarded;
   inherit (import ./graph-view.nix { }) graphView walkView;
+  inherit ((import ./drivers.nix { inherit prelude graph; }).cores) queuedNodes;
+
+  # withQueued — `domain` grown by the `queued` ids and their dependents over the graph AFTER the
+  # delta. A pending edit is recomputed in the delta's own pass, never drained first: over the graph
+  # before the delta a queued edit may read a node only the delta builds, or sit in a cycle only the
+  # delta removes.
+  withQueued =
+    queued: accessor': domain:
+    if queued == [ ] then
+      domain
+    else
+      prelude.unique (
+        domain ++ queued ++ prelude.concatMap (graph.dependentsOf (graphView accessor')) queued
+      );
 
   # mkAccessor — full accessor record rebuild (v2 §3.4). Mirrors registry.nix
   # mkGraph: `dependencies` is wrapped with prelude.unique (the registry.nix:74 dedup),
@@ -72,12 +86,12 @@ let
   # cycleGuard — refuse (LOCATED, tryEval-catchable, never Nix infinite recursion)
   # any `domain` that reaches a cycle in accessor'.dependencies. `domain` is the
   # FULL set of ids the caller's own `engine.schedule` call is about to resolve
-  # (retract's revCone; applyEdgeDelta's revCone ∪ newProducers) — never just the
+  # (retract's revCone; applyEdgeDelta's revCone ∪ newProducers; the queued edits' cones in both) — never just the
   # edited node.
   #
   # It WAS `reCycleCheck` (self-reachability restricted to the
   # touched node only). MEASURED that restriction is unsound: `retract`/
-  # `applyEdgeDelta`'s follow-on `spliceStore`/`producerStore` call the SAME bare
+  # `applyEdgeDelta`'s follow-on `spliceStore` calls the SAME bare
   # `prelude.fix` knot drivers.nix/affectedSet.nix guard against, and a domain
   # member that is cyclic in accessor' black-holes Nix's own uncatchable
   # "infinite recursion" — REGARDLESS of whether the cycle was newly closed by
@@ -190,8 +204,9 @@ in
 
       # Reverse cone of deadId = its dependents (the nodes whose value moves when
       # deadId vanishes). Computed over the PRIOR accessor (deadId still present),
-      # so dependentsOf can see who pointed at it.
-      revCone = graph.dependentsOf (graphView accessor) deadId;
+      # so dependentsOf can see who pointed at it. The queued edits' cones join it.
+      queued = builtins.filter (id: id != deadId) (queuedNodes ctx);
+      revCone = withQueued queued accessor' (graph.dependentsOf (graphView accessor) deadId);
 
       # THE GUARD (see cycleGuard's header). revCone is the exact
       # domain `spliceStore` below hands `engine.schedule`.
@@ -248,8 +263,7 @@ in
   #     (or whose forward closure adds nodes). z is a *dependency* of changedId,
   #     NOT a *dependent*, so the reverse cone never binds it ⇒ `recompute
   #     changedId`'s `s.z` would throw "missing". So the newly-reachable producer
-  #     subgraph is SUB-BUILT (a forward pass over accessor') and spliced into
-  #     the base BEFORE the reverse-cone splice.
+  #     subgraph is SUB-BUILT over accessor', in the same pass as the reverse cone.
   #   - cycleGuard covers the FULL domain (revCone ∪ newProducers) — a cycle can
   #     reach this op either newly-closed by the added edges, or PRE-EXISTING and
   #     merely downstream of changedId (unconditional, never
@@ -279,7 +293,7 @@ in
       # New producers: forward-reachable from newEdges over the new edge function,
       # minus the prior node set. These are fresh DEPENDENCIES that the reverse cone
       # fix does not bind, so the full node-set must grow to include them and they
-      # must be SUB-BUILT before the reverse-cone fix (else `recompute changedId`'s
+      # must be SUB-BUILT with it (else `recompute changedId`'s
       # `s.z` throws "missing").
       priorSet = prelude.genAttrs accessor.nodes (_: true);
       forwardReach = prelude.unique (
@@ -302,46 +316,30 @@ in
       # producers in as DEPS, not dependents; removed edges shrink the cone).
       revCone = prelude.unique ([ changedId ] ++ graph.dependentsOf (graphView accessor') changedId);
 
-      # THE GUARD (see cycleGuard's header). domain = everywhere
-      # `engine.schedule` is about to resolve a value below: revCone (existing
-      # nodes whose value moves) ∪ newProducers (fresh nodes sub-built next). A
-      # newly-closed cycle always contains changedId, which is always ∈ revCone,
-      # so this subsumes the old touched-only recheck as well as covering the
-      # pre-existing-downstream-cycle case it missed. BEFORE any splice.
-      checkedAccessor = cycleGuard accessor' (prelude.unique (revCone ++ newProducers));
-      # The newly-reachable producers are new nodes: they have no prior value to be
-      # clean against, so the decision here is `nothing is clean` for the same reason
-      # the cone splice's is.
-      producerStore = engine.schedule {
-        accessor = checkedAccessor;
-        domain = newProducers;
-        base = ctx.store;
-        inherit recompute;
-        isClean = _: false;
-      };
+      # Everything the pass resolves: the changed node's cone, the fresh producers and the
+      # queued edits' cones. ONE domain, because a fresh producer may read a queued node.
+      # Nothing in it has a prior value to be clean against.
+      rebuilt = withQueued (queuedNodes ctx) accessor' (prelude.unique (revCone ++ newProducers));
 
-      # Reverse-cone splice over (ctx.store ∪ producerStore): a revCone node reads
-      # its fresh value from `s`; new producers + non-cone deps fall through to the
-      # extended base. keep = nodes' (no obsolete prune here; nodes only grow).
-      base = ctx.store // producerStore;
+      # THE GUARD (see cycleGuard's header), over that whole domain. A newly-closed cycle
+      # always contains changedId, which is always ∈ revCone, so this subsumes the old
+      # touched-only recheck as well as covering the pre-existing-downstream-cycle case it
+      # missed. BEFORE any splice. keep = nodes' (no obsolete prune here; nodes only grow).
+      checkedAccessor = cycleGuard accessor' rebuilt;
       store' = spliceStore {
         accessor' = checkedAccessor;
-        inherit
-          engine
-          base
-          recompute
-          revCone
-          ;
+        inherit engine recompute;
+        base = ctx.store;
+        revCone = rebuilt;
         keep = nodes';
       };
 
       # Re-write trace.deps for the edge-touched node (changedId) + re-hash the
       # cone nodes whose value moved + the new producers. changedId's deps MUST be
       # the FRESH newEdgesU (else verify/support read stale deps).
-      rehash = prelude.unique (revCone ++ newProducers);
       trace' =
         ctx.trace
-        // prelude.genAttrs rehash (id: {
+        // prelude.genAttrs rebuilt (id: {
           deps = checkedAccessor.dependencies id;
           hash = hashGuarded hashOf store'.${id};
         });

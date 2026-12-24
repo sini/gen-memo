@@ -351,6 +351,9 @@ let
   # depends on c, so the edit never reaches {x,y}. Measured: this
   # must keep working — the guard is scoped to the touched cone, not the whole ctx.
   overrideMissesCycle = builtins.tryEval (splice cyclicCtx "c" { weight = 999; });
+
+  queued = fx.queued { inherit genMemo engine; };
+  inherit (queued) settledAs allSettled;
 in
 {
   flake.tests.drivers = {
@@ -485,6 +488,56 @@ in
     test-control-cyclic-ctx-safe-edit-value = {
       expr = overrideMissesCycle.value.store.c;
       expected = 999;
+    };
+
+    # ===== the queue across a batch, and the fixpoint descriptor beside it =====
+    test-repeated-batch-settles-to-cold = {
+      expr =
+        settledAs
+          (queued.cold queued.chainEdges {
+            b = 20;
+            c = 200;
+          })
+          (forceCtx (queued.queue queued.pending [
+            {
+              id = "b";
+              weight = 20;
+            }
+          ]) "a").ctx;
+      expected = allSettled {
+        a = 221;
+        b = 220;
+        c = 200;
+        x = 1000;
+      };
+    };
+    test-data-changes-carry-the-fixpoint-descriptor = {
+      expr =
+        let
+          onX = applyDelta queued.cycle "x" { weight = 5; };
+        in
+        map (ctx: builtins.attrNames (ctx.fixpoint or { }).lattices or { }) [
+          onX
+          (queued.queue queued.cycle queued.c200)
+          (propagate onX)
+          (forceCtx onX "a").ctx
+        ];
+      expected = lib.replicate 4 [
+        "a"
+        "b"
+        "c"
+        "x"
+      ];
+    };
+    test-no-descriptor-is-invented = {
+      expr = map (ctx: ctx ? fixpoint) [
+        queued.pending
+        (propagate queued.pending)
+      ];
+      expected = [
+        false
+        false
+      ];
     };
   };
 }

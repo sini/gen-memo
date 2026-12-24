@@ -588,9 +588,139 @@ let
     st.c.w
   ];
   caught = e: builtins.tryEval (builtins.deepSeq e e);
+
+  queued = fx.queued { inherit genMemo engine; };
+  inherit (queued) settledAs allSettled queue;
 in
 {
   flake.tests.eager = {
+    # ===== edits still queued by `applyDelta` / `batch` are part of the push =====
+    test-queued-edit-survives-an-unrelated-push = {
+      expr = settledAs (queued.cold queued.chainEdges {
+        c = 200;
+        x = 5;
+      }) (propagateEager queued.pending { x.weight = 5; });
+      expected = allSettled {
+        a = 211;
+        b = 210;
+        c = 200;
+        x = 5;
+      };
+    };
+    test-queued-batch-is-pushed-by-empty-changes = {
+      expr =
+        settledAs
+          (queued.cold queued.chainEdges {
+            b = 20;
+            c = 200;
+          })
+          (
+            propagateEager (queue queued.chain [
+              {
+                id = "c";
+                weight = 160;
+              }
+              {
+                id = "b";
+                weight = 20;
+              }
+              {
+                id = "c";
+                weight = 200;
+              }
+            ]) { }
+          );
+      expected = allSettled {
+        a = 221;
+        b = 220;
+        c = 200;
+        x = 1000;
+      };
+    };
+    test-an-explicit-change-supersedes-the-queued-one-unread = {
+      expr = settledAs (queued.cold queued.chainEdges { c = 300; }) (
+        propagateEager (queue queued.chain [
+          {
+            id = "c";
+            weight = throw "gen-memo test: the superseded weight was read";
+          }
+        ]) { c.weight = 300; }
+      );
+      expected = allSettled {
+        a = 311;
+        b = 310;
+        c = 300;
+        x = 1000;
+      };
+    };
+    # A queued edit that moves nothing is still cut: the poison sits on its reader.
+    test-a-queued-edit-that-does-not-move-cuts-its-readers = {
+      expr =
+        let
+          same = queue queued.chain [
+            {
+              id = "c";
+              weight = 100;
+            }
+          ];
+          poisoned = same // {
+            recompute =
+              a: s: id:
+              if id == "b" then throw "gen-memo test: b recomputed" else same.recompute a s id;
+          };
+        in
+        (propagateEager poisoned { x.weight = 5; }).store;
+      expected = {
+        a = 111;
+        b = 110;
+        c = 100;
+        x = 5;
+      };
+    };
+    # An id the node list does not carry has no stored value: its queued data adds no key.
+    test-a-queued-edit-of-an-unlisted-id-adds-no-node = {
+      expr = settledAs (queued.cold queued.chainEdges { x = 5; }) (
+        propagateEager (queue queued.chain [
+          {
+            id = "ghost";
+            weight = 9;
+          }
+        ]) { x.weight = 5; }
+      );
+      expected = allSettled {
+        a = 111;
+        b = 110;
+        c = 100;
+        x = 5;
+      };
+    };
+    test-a-push-carries-the-fixpoint-descriptor = {
+      expr =
+        let
+          pushed = propagateEager queued.cycle { x.weight = 5; };
+        in
+        {
+          lattices = builtins.attrNames (pushed.fixpoint or { lattices = { }; }).lattices;
+          inherit ((genMemo.restabilize engine pushed "c" { weight = 200; })) store;
+          invented = (propagateEager queued.chain { x.weight = 5; }) ? fixpoint;
+        };
+      expected = {
+        lattices = [
+          "a"
+          "b"
+          "c"
+          "x"
+        ];
+        store = {
+          a = 200;
+          b = 200;
+          c = 200;
+          x = 5;
+        };
+        invented = false;
+      };
+    };
+
     # ===== Pin 1: chain leaf-change == from-scratch build (byte-identical) =====
     test-chain-leaf-store-eq-oracle = {
       expr = chainEager.store == oracle chainFx chainChanges;

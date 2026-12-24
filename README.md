@@ -229,6 +229,15 @@ are not the same predicate under three names.
 | `force` / `forceCtx` | Pull semantics: drain, then read a value (or the quiescent context)            |
 | `propagateEager`     | The cut-heavy fast path: rank-ordered push that recomputes only enqueued nodes |
 
+An edit may stay queued for as long as the caller likes, and any operation that hands back a
+recomputed context settles the queue along with its own edit: `propagate`, `propagateEager`,
+`retract`, `applyEdgeDelta` and `restabilize`. Where an edit names an id that is also queued, the
+edit's own data wins. The result is the one a cold evaluation of the final graph gives, so a queued
+edit may name a producer the topology change is about to build. A queue whose cone reaches a cycle in
+that final graph is refused by name by all of them but `restabilize`, the operation that solves it.
+The data changes (`applyDelta`, `batch`, `propagate` and `propagateEager`) carry a `fixpoint` the
+context already has, because no edge moved; the two topology changes drop it.
+
 **Topology change**
 
 | Export           | What it does                                                                   |
@@ -388,7 +397,7 @@ nix-unit --flake ./ci#tests              # run everything; unguarded
 `_`-prefixed included — and the remedy is `git add` or a move. The unguarded forms read a
 git-filtered copy of the tree, so an untracked cell is silently absent and the run stays green.
 
-41 suites, 546 tests (`nix-unit --flake ./ci#tests` ⇒ `546/546 successful`). Beyond the migrated content's own, two are the plane's oracles, and one more, `gen-ci-examples`, is gen-harness's examples guard (declared in `ci/tests/examples.nix`, `gen.ci.examples`), holding that `examples/` directory names equal the declared names and that every declared example forces under `deepSeq`:
+41 suites, 567 tests (`nix-unit --flake ./ci#tests` ⇒ `567/567 successful`). Beyond the migrated content's own, two are the plane's oracles, and one more, `gen-ci-examples`, is gen-harness's examples guard (declared in `ci/tests/examples.nix`, `gen.ci.examples`), holding that `examples/` directory names equal the declared names and that every declared example forces under `deepSeq`:
 
 - **`byte-parity`** — the definition, armed: the same input evaluated twice, once with the decision
   forced to nothing-is-clean, compared on the image the admission projection produces wherever

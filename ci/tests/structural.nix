@@ -342,9 +342,205 @@ let
   edgeDeltaMissesCycle = builtins.tryEval (
     builtins.deepSeq (applyEdgeDelta cyclicCtx "c" [ ]).store true
   );
+
+  queued = fx.queued { inherit genMemo engine; };
+  inherit (queued) settledAs allSettled queue;
 in
 {
   flake.tests.structural = {
+    # ===== edits still queued by `applyDelta` / `batch` reach the delta's result =====
+    test-queued-edit-survives-an-unrelated-retract = {
+      expr = settledAs (queued.cold (removeAttrs queued.chainEdges [ "x" ]) { c = 200; }) (
+        retract queued.pending "x" null
+      );
+      expected = allSettled {
+        a = 211;
+        b = 210;
+        c = 200;
+      };
+    };
+    test-queued-edit-survives-an-unrelated-edge-delta = {
+      expr = settledAs (queued.cold queued.chainEdges { c = 200; }) (
+        applyEdgeDelta queued.pending "x" [ ]
+      );
+      expected = allSettled {
+        a = 211;
+        b = 210;
+        c = 200;
+        x = 1000;
+      };
+    };
+    test-a-rewired-reader-sees-the-queued-edit = {
+      expr = settledAs (queued.cold (queued.chainEdges // { x = [ "c" ]; }) { c = 200; }) (
+        applyEdgeDelta queued.pending "x" [ "c" ]
+      );
+      expected = allSettled {
+        a = 211;
+        b = 210;
+        c = 200;
+        x = 1200;
+      };
+    };
+    # y is known to the relation and not yet a node; the delta builds it over the queued c.
+    test-a-fresh-producer-is-built-over-the-queued-edit = {
+      expr =
+        let
+          known = queued.chainEdges // {
+            y = [ "c" ];
+          };
+          ws = queued.weights // {
+            y = 7;
+          };
+          before = queued.coldOf (
+            queued.accessorOf known ws // { nodes = builtins.attrNames queued.chainEdges; }
+          );
+          after = queued.cold (known // { x = [ "y" ]; }) {
+            c = 200;
+            y = 7;
+          };
+          grown = applyEdgeDelta (queue before queued.c200) "x" [ "y" ];
+        in
+        settledAs after grown;
+      expected = allSettled {
+        a = 211;
+        b = 210;
+        c = 200;
+        x = 1207;
+        y = 207;
+      };
+    };
+    test-a-queued-node-can-be-retracted-beside-another-queued-edit = {
+      expr =
+        let
+          both = queue queued.pending [
+            {
+              id = "x";
+              weight = 3;
+            }
+          ];
+        in
+        settledAs (queued.cold (removeAttrs queued.chainEdges [ "x" ]) { c = 200; }) (
+          retract both "x" null
+        );
+      expected = allSettled {
+        a = 211;
+        b = 210;
+        c = 200;
+      };
+    };
+    # The retracted node's own queued data is never read: it has no `weight`, and that error is one
+    # nothing could catch.
+    test-the-queued-data-of-the-retracted-node-is-not-read = {
+      expr = settledAs (queued.cold (removeAttrs queued.chainEdges [ "x" ]) { }) (
+        retract (genMemo.applyDelta queued.chain "x" { }) "x" null
+      );
+      expected = allSettled {
+        a = 111;
+        b = 110;
+        c = 100;
+      };
+    };
+    # The graph the answer belongs to is the one after the delta: the queued c reaches a cycle only
+    # before it, and the queued b sits in that cycle.
+    test-a-delta-that-breaks-a-cycle-serves-the-queued-edits = {
+      expr =
+        (applyEdgeDelta (queue queued.pendingCycle [
+          {
+            id = "b";
+            weight = 30;
+          }
+        ]) "b" [ "c" ]).store;
+      expected = {
+        a = 200;
+        b = 200;
+        c = 200;
+        x = 1000;
+      };
+    };
+    # A queued edit may name a producer only the delta builds: `pick` reads the id in its data, and
+    # `fresh` is known to the relation and not yet a node. c, which both read, is queued beside it.
+    test-a-queued-edit-may-read-the-producer-the-delta-builds = {
+      expr =
+        let
+          edges = {
+            c = [ ];
+            old = [ ];
+            pick = [
+              "c"
+              "old"
+            ];
+            fresh = [ "c" ];
+          };
+          data = {
+            c.v = 5;
+            old.v = 1;
+            pick.sel = "old";
+            fresh.v = 70;
+          };
+          at =
+            nodes: edges': data':
+            genMemo.evaluate { } engine {
+              accessor = {
+                inherit nodes;
+                dependencies = id: edges'.${id};
+                nodeData = id: data'.${id};
+                parent = _: null;
+              };
+              recompute =
+                a: s: id:
+                let
+                  d = a.nodeData id;
+                in
+                if d ? sel then s.${d.sel} else lib.foldl' (acc: dep: acc + s.${dep}) d.v (a.dependencies id);
+              inherit hashOf;
+            };
+          before = at [ "c" "old" "pick" ] edges data;
+          newEdges = [
+            "c"
+            "fresh"
+          ];
+          pick.sel = "fresh";
+          c.v = 6;
+          after = at [ "c" "fresh" "old" "pick" ] (edges // { pick = newEdges; }) (
+            data // { inherit pick c; }
+          );
+          got = applyEdgeDelta (genMemo.applyDelta (genMemo.applyDelta before "pick"
+            pick
+          ) "c" c) "pick" newEdges;
+        in
+        {
+          inherit (got) store;
+          asCold = got.store == after.store && got.trace == after.trace;
+        };
+      expected = {
+        store = {
+          c = 6;
+          fresh = 76;
+          old = 1;
+          pick = 76;
+        };
+        asCold = true;
+      };
+    };
+    test-a-retract-that-breaks-a-cycle-serves-its-own-queued-nodes = {
+      expr =
+        (retract (queue queued.cycle [
+          {
+            id = "b";
+            weight = 300;
+          }
+          {
+            id = "a";
+            weight = 4;
+          }
+        ]) "b" "recompute-without").store;
+      expected = {
+        a = 4;
+        c = 100;
+        x = 1000;
+      };
+    };
+
     # ===== the structural soundness gates =====
     test-edge-varying-120-seeds = {
       expr = edgeVaryingFailing;

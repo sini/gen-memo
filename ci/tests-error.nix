@@ -234,6 +234,10 @@ let
     };
   };
 
+  queued = fx.queued { inherit genMemo engine; };
+  pendingCycleRefusal = ''^gen-memo.propagate: cyclic node\(s\) reachable from this edit's cone: \["a","b"\] .*$'';
+  structuralCycleRefusal = ''^gen-memo: structural delta's domain reaches a cycle: \{"cycle":\["a","b"\],.*$'';
+
   grown = import ./grown-child.nix {
     inherit
       graph
@@ -256,6 +260,59 @@ in
           "^gen-memo: cycle detected: "
           + prelude.escapeRegex ''{"cycle":["${grown.aeChild}","r2b","zb"],''
           + ".*$";
+      };
+    };
+    # An edit still queued when the next operation runs: what each operation cannot settle, by name.
+    flake.testsError.queued-edits = {
+      test-propagate-names-the-cycle-a-queued-edit-reaches = {
+        expr = (genMemo.propagate engine queued.pendingCycle).store;
+        expectedError = {
+          type = "ThrownError";
+          msg = pendingCycleRefusal;
+        };
+      };
+      test-an-eager-push-names-the-cycle-a-queued-edit-reaches = {
+        expr = (genMemo.propagateEager engine queued.pendingCycle { x.weight = 5; }).store.x;
+        expectedError = {
+          type = "ThrownError";
+          msg = "^gen-graph.coneRank: cyclic cone.*$";
+        };
+      };
+      test-an-edge-delta-names-the-cycle-a-queued-edit-still-reaches = {
+        expr = (genMemo.applyEdgeDelta engine queued.pendingCycle "x" [ "c" ]).store.x;
+        expectedError = {
+          type = "ThrownError";
+          msg = structuralCycleRefusal;
+        };
+      };
+      test-a-retract-names-the-cycle-a-queued-edit-still-reaches = {
+        expr = (genMemo.retract engine queued.pendingCycle "x" null).store.c;
+        expectedError = {
+          type = "ThrownError";
+          msg = structuralCycleRefusal;
+        };
+      };
+      test-control-the-same-delta-answers-with-nothing-queued = {
+        expr = (genMemo.applyEdgeDelta engine queued.cycle "x" [ "c" ]).store.x;
+        expected = 1000;
+      };
+      test-a-retract-still-names-the-readers-of-a-queued-node = {
+        expr = (genMemo.retract engine queued.pending "c" null).store;
+        expectedError = {
+          type = "ThrownError";
+          msg = ''^gen-memo: retract of node with declared in-edges: \{"dead":"c","requiredBy":\["b"\],"why":"retract-in-edges"\}$'';
+        };
+      };
+      test-restabilize-names-an-absent-descriptor = {
+        expr = genMemo.restabilize engine queued.pending "x" { weight = 5; };
+        expectedError = {
+          type = "ThrownError";
+          msg = "^gen-memo: restabilize requires ctx.fixpoint .*$";
+        };
+      };
+      test-control-restabilize-answers-with-the-descriptor-carried = {
+        expr = (genMemo.restabilize engine queued.pendingCycle "x" { weight = 5; }).store.a;
+        expected = 200;
       };
     };
     flake.testsError.door-checks =

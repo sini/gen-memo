@@ -24,6 +24,8 @@
 # fires (a null trace hash), where `propagate` recomputes strictly more.
 #
 # Honest envelope (preconditions; out-of-envelope ⇒ use propagate):
+#   - PENDING EDITS ARE PART OF THE EDIT: ids queued by `applyDelta` / `batch` seed the cone and
+#     the gate beside the keys of `changes`, and `changes` wins where both name an id.
 #   - DATA-change only: `changes` replaces nodeData; EDGES ARE FIXED (cone over accessor' ==
 #     cone over ctx.accessor), exactly like override.
 #   - ACYCLIC cone: graph.coneRank requires it. This comment PREVIOUSLY claimed a cyclic cone
@@ -47,12 +49,14 @@
 let
   inherit (import ./hash.nix { }) hashGuarded hashMoved;
   inherit (import ./graph-view.nix { }) graphView;
+  inherit ((import ./drivers.nix { inherit prelude graph; }).cores) carriedFixpoint queuedNodes;
 in
 {
   propagateEager =
     engine: ctx: changes:
     let
-      changedIds = builtins.attrNames changes;
+      edited = changes // prelude.genAttrs (queuedNodes ctx) (_: true);
+      changedIds = builtins.attrNames edited;
       accessor' = ctx.accessor // {
         nodeData = id: changes.${id} or (ctx.accessor.nodeData id);
       };
@@ -96,14 +100,14 @@ in
         d: hashMoved (hashGuarded ctx.hashOf builtStore.${d}) (ctx.trace.${d}.hash or null)
       );
 
-      # The eager gate: a node is enqueued iff its own data changed, or an IN-CONE
-      # dependency is itself enqueued AND moved. The `coneSet ? ${d}` conjunct is what
+      # The eager gate: a node is enqueued iff its own data changed (in `changes` or while
+      # queued), or an IN-CONE dependency is itself enqueued AND moved. The `coneSet ? ${d}` conjunct is what
       # keeps this total — `enq` is defined over the cone alone — and it is the same cone
       # restriction the shipped drain applied to its dependents; do NOT drop it. `moved`
       # sits BEHIND `enq` in a short-circuiting `&&`, so a cut node is never hashed either.
       enq = prelude.genAttrs rank.order (
         id:
-        (changes ? ${id})
+        (edited ? ${id})
         || builtins.any (d: (coneSet ? ${d}) && enq.${d} && moved.${d}) (accessor'.dependencies id)
       );
 
@@ -129,5 +133,6 @@ in
       trace = trace';
       accessor = accessor';
       inherit (ctx) recompute hashOf;
-    };
+    }
+    // carriedFixpoint ctx;
 }
