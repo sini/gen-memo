@@ -359,8 +359,9 @@ which it must be revisited; `ci/tests/accessor-modes.nix` pins both halves.
   record do. Handed any other prior it takes the relation as given: it refuses by name when an open
   reader lies outside the cone of an edited id, since the unlisted child might lead to that id.
 - **`dirtySet` and `affected` do not look for open readers.** Called directly on a relation with an
-  unlisted target, they answer when every node that leads to that target is already in the cone or is
-  the id asked about. Otherwise they refuse by name, as gen-graph's `dependentsOf` does.
+  unlisted target, they check each requested id separately. Every node that leads to the unlisted
+  target must be that id or lie in that id's cone. Otherwise they refuse by name, as gen-graph's
+  `dependentsOf` does.
 - **A read of `self.allNodeIds` declares no edge.** A listed node that reads it keeps its old value
   when an edit grows or removes a node, unless something else puts it in the cone.
 - **Store equality is over hashable values.** A node whose value carries a function is sound by
