@@ -397,7 +397,7 @@ nix-unit --flake ./ci#tests              # run everything; unguarded
 `_`-prefixed included — and the remedy is `git add` or a move. The unguarded forms read a
 git-filtered copy of the tree, so an untracked cell is silently absent and the run stays green.
 
-41 suites, 568 tests (`nix-unit --flake ./ci#tests` ⇒ `568/568 successful`). Beyond the migrated content's own, two are the plane's oracles, and one more, `gen-ci-examples`, is gen-harness's examples guard (declared in `ci/tests/examples.nix`, `gen.ci.examples`), holding that `examples/` directory names equal the declared names and that every declared example forces under `deepSeq`:
+41 suites, 572 tests (`nix-unit --flake ./ci#tests` ⇒ `572/572 successful`). Beyond the migrated content's own, two are the plane's oracles, and one more, `gen-ci-examples`, is gen-harness's examples guard (declared in `ci/tests/examples.nix`, `gen.ci.examples`), holding that `examples/` directory names equal the declared names and that every declared example forces under `deepSeq`:
 
 - **`byte-parity`** — the definition, armed: the same input evaluated twice, once with the decision
   forced to nothing-is-clean, compared on the image the admission projection produces wherever
@@ -535,6 +535,16 @@ a plane output must be byte-identical to a cold evaluation.
 - **The walk reads the image `hashOf` is handed.** It runs over `project value`, so a derivation's
   `drvPath` content is walked like any other position: a function there answers null, and a loop
   there meets the bound.
+- **A string's context and a path's location count, and `hashOf` need not see them.** `hashOf` is
+  handed strings and paths as they are, so `builtins.hashString` on a string and `builtins.hashFile`
+  on a path are both a `hashOf`. `toJSON` drops the context and writes a path as the copy of its
+  content, while a reader sees them: two fixed-output derivations with one output path and different
+  builders, two equal files in different folders. The plane digests what may be dropped, position by
+  position, and stores the answer as `__unseen:<digest>:<hash>`; an answer that itself begins with
+  `__` is stored with one more `_`, so neither can be mistaken for the other. A value with neither a
+  context nor a path keeps the plain answer. Comparing a stored `trace.<id>.hash` with `hashOf value`
+  by hand therefore holds for those values only. A `hashOf` that answers `null` keeps the node
+  always-dirty in either case.
 - **One bound, D = 2500 levels, an engine constant and a real ceiling** (`lib/hash.nix`). Re-derive
   it when an evaluator, its `max-call-depth` default or the walk changes. The walk is depth-first,
   in the unbounded walk's order, and spends two call frames per level (the walker and the

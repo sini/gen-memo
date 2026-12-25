@@ -165,10 +165,7 @@ in
     # both fail.
     test-guard-hashes-drv-and-still-sees-functions = {
       expr = {
-        nested =
-          hashGuarded hashOf { pkg = drv; } == hashOf {
-            pkg = project drv;
-          };
+        nested = builtins.isString (hashGuarded hashOf { pkg = drv; });
         functionBesideDrv = hashGuarded hashOf {
           pkg = drv;
           f = x: x;
@@ -311,6 +308,146 @@ in
         expected = {
           overlay = true;
           same = false;
+        };
+      };
+
+    # WHAT A READER SEES AND `toJSON` DROPS: the context of a string and the location of a path. One
+    # output path, two builders; one content, two folders. `same` is the control that the separation
+    # is not bought by separating everything, and `plain` that a value with neither keeps its hash.
+    test-string-context-and-path-location-separate =
+      let
+        sep = a: b: !(hashEq (hashGuarded hashOf a) (hashGuarded hashOf b));
+        fixed =
+          builder:
+          derivation {
+            name = "gen-memo-fixed-output";
+            system = "x86_64-linux";
+            inherit builder;
+            outputHashMode = "flat";
+            outputHashAlgo = "sha256";
+            outputHash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+          };
+        one = "${fixed "/bin/one"}";
+        two = "${fixed "/bin/two"}";
+        bare = builtins.unsafeDiscardStringContext;
+        atDepth = v: {
+          x.y = [ v ];
+        };
+        here = ./hash.nix;
+        place = {
+          one = ../same-content/one/note.txt;
+          two = ../same-content/two/note.txt;
+        };
+      in
+      {
+        expr = {
+          equalText = one == two;
+          root = sep one two;
+          depth = sep (atDepth one) (atDepth two);
+          insideDrv = sep (drv // { src = one; }) (drv // { src = two; });
+          noContext = sep one (bare one);
+          drvPathContext = sep drv (drv // { drvPath = bare drv.drvPath; });
+          pathAgainstItsText = sep here (toString here);
+          pathAgainstItsCopy = sep here "${here}";
+          pathInsideDrv = sep (drv // { src = place.one; }) (drv // { src = place.two; });
+          spelledContext = sep one {
+            __ctx = builtins.getContext one;
+            __str = bare one;
+          };
+          spelledPath = sep here { __path = toString here; };
+          sameContent = sep place.one place.two;
+          same = sep (atDepth one) (atDepth "${fixed "/bin/one"}");
+          samePath = sep here ./hash.nix;
+          plain = project (atDepth (bare one)) == atDepth (bare one);
+        };
+        expected = {
+          equalText = true;
+          root = true;
+          depth = true;
+          insideDrv = true;
+          noContext = true;
+          drvPathContext = true;
+          pathAgainstItsText = true;
+          pathAgainstItsCopy = true;
+          pathInsideDrv = true;
+          spelledContext = true;
+          spelledPath = true;
+          sameContent = true;
+          same = false;
+          samePath = false;
+          plain = true;
+        };
+      };
+
+    # `hashOf` IS HANDED THE STRING AND THE PATH THEMSELVES, so one that takes either directly works,
+    # and still tells the pairs apart. `raw` answers with the value itself, the `hashOf` that could
+    # spell a marked hash if anything could: a string equal to one hashes to something else.
+    test-hashOf-takes-the-string-and-the-path-as-they-are =
+      let
+        sep =
+          h: a: b:
+          !(hashEq (hashGuarded h a) (hashGuarded h b));
+        fixed =
+          builder:
+          "${derivation {
+            name = "gen-memo-fixed-output";
+            system = "x86_64-linux";
+            inherit builder;
+            outputHashMode = "flat";
+            outputHashAlgo = "sha256";
+            outputHash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+          }}";
+        raw = v: v;
+        marked = builtins.unsafeDiscardStringContext (hashGuarded raw (fixed "/bin/one"));
+        ofField = v: builtins.hashString "sha256" v.text;
+      in
+      {
+        expr = {
+          string = sep (builtins.hashString "sha256") (fixed "/bin/one") (fixed "/bin/two");
+          field = sep ofField { text = fixed "/bin/one"; } { text = fixed "/bin/two"; };
+          path = sep (builtins.hashFile "sha256") ../same-content/one/note.txt ../same-content/two/note.txt;
+          samePath = sep (builtins.hashFile "sha256") ./hash.nix ./hash.nix;
+          markIsAString = builtins.isString marked;
+          markSpelled = sep raw (fixed "/bin/one") marked;
+          escapeSpelled = sep raw "__x" "___x";
+          record = sep (v: { inherit v; }) (fixed "/bin/one") (fixed "/bin/two");
+        };
+        expected = {
+          string = true;
+          field = true;
+          path = true;
+          samePath = false;
+          markIsAString = true;
+          markSpelled = true;
+          escapeSpelled = true;
+          record = true;
+        };
+      };
+
+    # A `hashOf` that answers `null` keeps its node always-dirty, whatever the value holds: a `null`
+    # equals nothing, itself included, so an edit under an unchanged context still moves.
+    test-a-null-answer-stays-always-dirty =
+      let
+        moved = a: b: hashMoved (hashGuarded (_: null) a) (hashGuarded (_: null) b);
+      in
+      {
+        expr = {
+          answers = map (hashGuarded (_: null)) [
+            "1"
+            "1${drv}"
+            ./hash.nix
+          ];
+          context = moved "1${drv}" "2${drv}";
+          path = moved [ 1 ./hash.nix ] [ 2 ./hash.nix ];
+        };
+        expected = {
+          answers = [
+            null
+            null
+            null
+          ];
+          context = true;
+          path = true;
         };
       };
 

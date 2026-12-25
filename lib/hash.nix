@@ -83,13 +83,18 @@ let
   # walk in the same order: it forces nothing that walk did not force and stops no later.
   # The builtins are bound locally: a `builtins.X` select inside a walker nested this deep
   # walks a longer environment chain per position than the unbounded walk did.
+  # `onUnseen` is what a string with context or a path answers: `false` where the walk only asks for
+  # finiteness, a throw where it also asks whether `toJSON` would drop something (`hashGuarded`).
   walkerFrom =
-    onFunction:
+    onFunction: onUnseen:
     let
       inherit (builtins)
         isFunction
         isList
         isAttrs
+        isString
+        isPath
+        hasContext
         any
         attrValues
         ;
@@ -105,13 +110,21 @@ let
           any next v
         else if isAttrs v then
           any next (attrValues v)
+        else if isString v then
+          hasContext v && onUnseen
         else
-          false;
-      past = v: isFunction v && onFunction || isList v || isAttrs v;
+          isPath v && onUnseen;
+      past =
+        v:
+        isFunction v && onFunction
+        || isList v
+        || isAttrs v
+        || (if isString v then hasContext v else isPath v) && onUnseen;
     in
     walkerAt 0;
-  unhashable = walkerFrom true;
-  exhausts = walkerFrom false;
+  unhashable = walkerFrom true false;
+  exhausts = walkerFrom false false;
+  unhashableOrUnseen = walkerFrom true (throw "gen-memo: a string with context or a path");
   # `exhausts` walks PAST functions, so it can reach a throw `unhashable` stopped short of. If
   # `unhashable` returned true without throwing and `exhausts` throws, `unhashable` stopped at a
   # function: a bound reached first is reached identically by `exhausts`, which then answers true.
@@ -268,6 +281,43 @@ let
       blind v (builtins.mapAttrs (_: project) v)
     else
       v;
+
+  # ★ WHAT A READER SEES AND `toJSON` DROPS: a string's context (the `.drv` it pulls in) and a path's
+  # location (the directory it sits in; `toJSON` writes the store copy of its content). `hashOf` is
+  # handed both as they are, so one that takes a string or a path directly goes on working, and
+  # what it may have dropped is digested here, position by position, beside its answer. Every other
+  # leaf is `null`, so neither a location nor a context can be spelled by one.
+  unseen =
+    v:
+    if builtins.isString v then
+      if builtins.hasContext v then builtins.getContext v else null
+    else if builtins.isPath v then
+      toString v
+    else if builtins.isList v then
+      map unseen v
+    else if builtins.isAttrs v then
+      builtins.mapAttrs (_: unseen) v
+    else
+      null;
+  # ★ NO `hashOf` ANSWER CAN SPELL A MARKED HASH. A marked string begins `__unseen:`; a plain one is
+  # itself, and one beginning `__` gains one more `_`, so the two never meet, the rule `escName`
+  # follows for keys. An answer that is no string is marked as a record under the same reserved name.
+  plainHash = h: if builtins.isString h && builtins.substring 0 2 h == "__" then "_" + h else h;
+  markedHash =
+    projected: h:
+    let
+      digest = builtins.hashString "sha256" (builtins.toJSON (unseen projected));
+    in
+    # A `hashOf` that answers `null` says "always-dirty" (`hashEq`), and a marked `null` would not.
+    if h == null then
+      null
+    else if builtins.isString h then
+      "__unseen:${digest}:${h}"
+    else
+      {
+        __unseen = digest;
+        __hash = h;
+      };
 in
 {
   inherit
@@ -326,9 +376,16 @@ in
     hashOf: value:
     let
       projected = project value;
+      # Throws at the first string with context or path, so a value with neither is walked once.
+      plain = builtins.tryEval (unhashableOrUnseen projected);
       r = builtins.tryEval (unhashable projected);
     in
-    if !r.success || r.value then null else hashOf projected;
+    if plain.success then
+      if plain.value then null else plainHash (hashOf projected)
+    else if !r.success || r.value then
+      null
+    else
+      markedHash projected (hashOf projected);
 
   # Null-safe hash comparison. A null hash means "unhashable / always-dirty"
   # (`hashGuarded`: a function, a walk past its bound, or a walk that throws). Nix `null == null` is TRUE, so a naive

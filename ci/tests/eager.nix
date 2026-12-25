@@ -1047,5 +1047,68 @@ in
         plain = 0;
       };
     };
+
+    # ===== an edit `toJSON` cannot see still reaches its reader =====
+    # The producer's value moves only in its context (one output path, another builder) or only in
+    # where it lies. Warm equals cold in both drivers.
+    test-an-edit-of-context-or-location-reaches-the-reader = {
+      expr =
+        let
+          fixed =
+            builder:
+            "${derivation {
+              name = "gen-memo-fixed-output";
+              system = "x86_64-linux";
+              inherit builder;
+              outputHashMode = "flat";
+              outputHashAlgo = "sha256";
+              outputHash = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
+            }}";
+          accessorOf = v: {
+            nodes = [
+              "p"
+              "reader"
+            ];
+            dependencies = id: lib.optional (id == "reader") "p";
+            nodeData = _: v;
+            parent = _: null;
+          };
+          answers =
+            read: old: new:
+            let
+              at =
+                v:
+                evaluate { } {
+                  accessor = accessorOf v;
+                  recompute =
+                    a: s: id:
+                    if id == "p" then a.nodeData id else read s.p;
+                  inherit hashOf;
+                };
+            in
+            map (ctx: ctx.store.reader == (at new).store.reader) [
+              (propagateEager (at old) { p = new; })
+              (propagate (applyDelta (at old) "p" new))
+            ];
+        in
+        {
+          context = answers (p: builtins.attrNames (builtins.getContext p)) (fixed "/bin/one") (
+            fixed "/bin/two"
+          );
+          location = answers (
+            p: baseNameOf (dirOf p)
+          ) ../same-content/one/note.txt ../same-content/two/note.txt;
+        };
+      expected = {
+        context = [
+          true
+          true
+        ];
+        location = [
+          true
+          true
+        ];
+      };
+    };
   };
 }
