@@ -434,6 +434,7 @@ was wrong, and the two directions it stood for are not even equal to each other.
 ```sh
 nix develop ./ci --command ci                # the suites, guarded
 nix develop ./ci --command ci --tests-error  # the error-plane cells, guarded
+nix develop ./ci --command ci --tests-process  # one evaluator process per chain, guarded
 nix flake check ./ci                         # what CI runs; unguarded
 ```
 

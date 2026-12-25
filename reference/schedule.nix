@@ -52,6 +52,12 @@
       let
         view = base // s;
       in
-      prelude.genAttrs domain (id: if isClean id then base.${id} else recompute accessor view id)
+      # Not `genAttrs`: its function would hold one call frame more on every link of a dependency chain.
+      builtins.listToAttrs (
+        map (id: {
+          name = id;
+          value = if isClean id then base.${id} else recompute accessor view id;
+        }) domain
+      )
     );
 }

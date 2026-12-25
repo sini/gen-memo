@@ -127,6 +127,15 @@ in
 after.store                                # the prior store, spliced
 ```
 
+A chain of dependencies is evaluated by recursion, so its length is bounded by the evaluator's
+`max-call-depth`, and past it the evaluation ends in a stack overflow that `tryEval` does not catch.
+At the default, with one fold per node, the reference scheduler serves a chain of 3200 dependencies
+on upstream Nix and Lix and one of 2400 on Determinate in a cold evaluation. After an edit at its far
+end the pass is deeper, because every link is also hashed: 700, and 600 on Determinate. An engine
+that writes its values as `genAttrs domain (id: …)` holds one call frame more per link and serves
+less: 2450 and 1980 cold. Write them as `listToAttrs (map (id: { name = id; value = …; }) domain)`,
+as `reference/schedule.nix` does.
+
 The engine is never stored on the returned context — it is supplied at each entry, so nothing the
 plane carries forward is an evaluator.
 
@@ -389,6 +398,7 @@ which it must be revisited; `ci/tests/accessor-modes.nix` pins both halves.
 ```bash
 nix develop ./ci --command ci            # run everything, guarded
 nix develop ./ci --command ci byte-parity  # a single suite, guarded
+nix develop ./ci --command ci --tests-process  # the longest chains the reference scheduler serves
 nix flake check ./ci                     # what CI runs; unguarded
 nix-unit --flake ./ci#tests              # run everything; unguarded
 ```

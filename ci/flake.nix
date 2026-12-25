@@ -66,6 +66,10 @@
       # type cycle measurement, exactly that kind of cell; the ecosystem-standard split
       # (gen-graph, gen-scope, gen-merge, gen-link, gen-resolve all carry the identical pattern)
       # puts it here rather than under ./tests.
-      extraModules = [ ./tests-error.nix ];
+      # `ci/tests-process.nix` is run by `ci --tests-process`, one evaluator process per chain.
+      extraModules = [
+        ./tests-error.nix
+        ./tests-process.nix
+      ];
     };
 }

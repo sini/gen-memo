@@ -184,7 +184,7 @@ let
     "recompute"
     "isClean"
     "base // s"
-    "prelude.genAttrs"
+    "builtins.listToAttrs"
     "builtins.readFile"
     "import ./"
     "mkOption"
@@ -610,7 +610,7 @@ in
         "recompute"
         "isClean"
         "base // s"
-        "prelude.genAttrs"
+        "builtins.listToAttrs"
       ];
     };
 
