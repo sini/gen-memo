@@ -107,10 +107,13 @@ let
   # invalidates the cone that authorised the decision, so it is refused by name rather than served a
   # decision computed against a topology that no longer holds. Topology change is `structural.nix`'s
   # concern — `applyEdgeDelta` and `retract` — over the store ctx those operate on.
+  #
+  # gen-scope's edge index is not among them: it rides the node record's own field
+  # `labelledEdges`, outside `decls`, so an edit (which merges into `decls`) cannot reach it, and a
+  # caller key spelled `__edges` in an edit is the caller's data, served like any other value.
   edgeKeys = [
     "includes"
     "neededBy"
-    "__edges"
     "parent"
   ];
   changesTopology = newDecls: builtins.any (k: newDecls ? ${k}) edgeKeys;
