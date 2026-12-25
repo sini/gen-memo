@@ -53,7 +53,7 @@ let
     # only relation is the import edge above — so every node is a root and `{ }` is the true answer
     # rather than a silenced one.
     children = _self: _id: { };
-    imports = self: id: (self.node id).decls.__edges.I or [ ];
+    imports = self: id: (self.node id).labelledEdges.I or [ ];
     p-val = self: id: (self.node id).decls.v or 0;
     # The cross-node read: a resolutional attribute of one node reading a resolutional attribute of
     # another. Nothing in the substrate declares this edge; the caller's relation must.
