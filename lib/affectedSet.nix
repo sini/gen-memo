@@ -38,6 +38,7 @@
 { prelude, graph, ... }:
 let
   inherit (import ./hash.nix { }) hashGuarded hashMoved;
+  inherit (import ./reads.nix { }) scheduleWith;
   needsEval = (import ./strategies.nix { inherit prelude; }).cores.needsEval;
   inherit (import ./graph-view.nix { }) graphView;
 in
@@ -84,7 +85,7 @@ in
 
       builtStore =
         ctx.store
-        // engine.schedule {
+        // scheduleWith engine {
           accessor = accessor';
           domain = cone;
           base = ctx.store;

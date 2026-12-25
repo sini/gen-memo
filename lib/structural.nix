@@ -25,6 +25,7 @@
 { prelude, graph, ... }:
 let
   inherit (import ./hash.nix { }) hashGuarded;
+  inherit (import ./reads.nix { }) scheduleWith;
   inherit (import ./graph-view.nix { }) graphView walkView;
   inherit ((import ./drivers.nix { inherit prelude graph; }).cores) queuedNodes;
 
@@ -151,7 +152,7 @@ let
     let
       spliced =
         base
-        // engine.schedule {
+        // scheduleWith engine {
           accessor = accessor';
           domain = revCone;
           inherit base recompute;
@@ -196,11 +197,13 @@ in
       # redirected). nodeData/dependencies fall through for the surviving nodes.
       nodes' = builtins.filter (id: id != deadId) accessor.nodes;
       dependencies' = id: builtins.filter (d: d != deadId) (accessor.dependencies id);
-      accessor' = mkAccessorCore {
-        dependencies = dependencies';
-        nodes = nodes';
-        inherit (accessor) nodeData parent;
-      };
+      accessor' =
+        accessor
+        // mkAccessorCore {
+          dependencies = dependencies';
+          nodes = nodes';
+          inherit (accessor) nodeData parent;
+        };
 
       # Reverse cone of deadId = its dependents (the nodes whose value moves when
       # deadId vanishes). Computed over the PRIOR accessor (deadId still present),
@@ -306,11 +309,13 @@ in
       # target may itself read further fresh producers). dependencies'/nodeData/parent
       # fall through for everyone else.
       nodes' = prelude.unique (accessor.nodes ++ newProducers);
-      accessor' = mkAccessorCore {
-        dependencies = dependencies';
-        nodes = nodes';
-        inherit (accessor) nodeData parent;
-      };
+      accessor' =
+        accessor
+        // mkAccessorCore {
+          dependencies = dependencies';
+          nodes = nodes';
+          inherit (accessor) nodeData parent;
+        };
 
       # Reverse cone of changedId over the NEW accessor (added edges pull new
       # producers in as DEPS, not dependents; removed edges shrink the cone).

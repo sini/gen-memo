@@ -21,9 +21,9 @@
 # `foldEquations` and calls that. A caller of an evaluator is not an evaluator.
 #
 # Consumes a gen-graph accessor (the topology oracle) and a caller-supplied
-# `recompute` (the node-eval, `accessor -> store -> id -> value`). Pre-checks
-# acyclicity via graph.cycles and throws a *located* blame on a cycle — catchable
-# via builtins.tryEval, never Nix's uncatchable infinite recursion inside the
+# `recompute` (the node-eval, `accessor -> store -> id -> value`, its reads bounded by
+# `./reads.nix`). Pre-checks acyclicity via graph.cycles and throws a *located* blame on a
+# cycle — catchable via builtins.tryEval, never Nix's uncatchable infinite recursion inside the
 # scheduler's loop; the precheck is the rebuilder's, and the termination it buys is
 # the scheduler's. Returns a BuiltCtx threading everything `splice` needs to splice
 # incrementally. The engine is NOT among the threaded fields — it is supplied at every
@@ -59,6 +59,7 @@
 { prelude, graph, ... }:
 let
   inherit (import ./hash.nix { }) hashGuarded;
+  inherit (import ./reads.nix { }) scheduleWith;
   runScc = (import ./restabilize.nix { inherit prelude graph; }).cores.runScc;
   inherit (import ./graph-view.nix { }) graphView walkView;
 
@@ -130,7 +131,7 @@ let
           # empty and every node is recomputed. The engine resolves deps in dependency
           # order by call-by-need; it terminates because the precheck above guarantees
           # acyclicity.
-          store = engine.schedule {
+          store = scheduleWith engine {
             inherit accessor recompute;
             domain = accessor.nodes;
             base = { };
@@ -208,7 +209,7 @@ let
                   # two or more members is mutually reachable, so every ACYCLIC stratum is
                   # a singleton and the engine's fix has nothing to close over.
                   acc
-                  // engine.schedule {
+                  // scheduleWith engine {
                     inherit accessor recompute;
                     domain = members;
                     base = acc;

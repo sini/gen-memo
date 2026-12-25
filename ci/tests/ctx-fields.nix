@@ -226,6 +226,7 @@ in
         "lib/hash.nix"
         "lib/merge.nix"
         "lib/provenance.nix"
+        "lib/reads.nix"
         "lib/restabilize.nix"
         "lib/strategies.nix"
         "lib/structural.nix"

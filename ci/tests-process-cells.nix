@@ -17,7 +17,8 @@ let
   engine =
     {
       reference = import scheduleFile { inherit prelude; };
-      # The control: the same scheduler with a function between the thunk and the node's computation.
+      # Engines of a caller's own. `genAttrs` puts a function between the thunk and the node's
+      # computation and holds a frame for it; `listed` does not.
       genAttrs.schedule =
         {
           accessor,
@@ -29,6 +30,24 @@ let
         let
           view = base // s;
           s = prelude.genAttrs domain (id: if isClean id then base.${id} else recompute accessor view id);
+        in
+        s;
+      listed.schedule =
+        {
+          accessor,
+          domain,
+          base,
+          recompute,
+          isClean,
+        }:
+        let
+          view = base // s;
+          s = builtins.listToAttrs (
+            map (id: {
+              name = id;
+              value = if isClean id then base.${id} else recompute accessor view id;
+            }) domain
+          );
         in
         s;
     }

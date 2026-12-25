@@ -127,14 +127,52 @@ in
 after.store                                # the prior store, spliced
 ```
 
-A chain of dependencies is evaluated by recursion, so its length is bounded by the evaluator's
-`max-call-depth`, and past it the evaluation ends in a stack overflow that `tryEval` does not catch.
-At the default, with one fold per node, the reference scheduler serves a chain of 3200 dependencies
-on upstream Nix and Lix and one of 2400 on Determinate in a cold evaluation. After an edit at its far
-end the pass is deeper, because every link is also hashed: 700, and 600 on Determinate. An engine
-that writes its values as `genAttrs domain (id: …)` holds one call frame more per link and serves
-less: 2450 and 1980 cold. Write them as `listToAttrs (map (id: { name = id; value = …; }) domain)`,
-as `reference/schedule.nix` does.
+**What `recompute` may read.** Reuse is decided from the declared dependencies, so the graph's other
+nodes are hidden from a node, on a cold evaluation as on a warm one:
+
+| Read                                      | Answers                                                                                                                                                                                                        |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `store.${dep}`                            | The value of a declared dependency                                                                                                                                                                             |
+| `store.${member}` in a loop               | Every member of the node's own loop, declared or not and the node itself included: its value from the round before, `bottom` in the first. Outside a loop a node has no value of its own here                  |
+| `store ? ${dep}`, `store.${dep} or v`     | Whether `dep` is declared, not whether such a node exists                                                                                                                                                      |
+| `builtins.attrNames store`, a total       | The declared dependencies, and what the rows above and below add to them                                                                                                                                       |
+| `acc.nodeData id` / `acc.dependencies id` | The node's own data and its own list; another node's are refused by name, catchably                                                                                                                            |
+| `acc.nodes`                               | Refused by name, catchably: a graph can grow around a node without the node being recomputed                                                                                                                   |
+| `acc.parent`, any other accessor field    | What the caller or the engine put there, as it came. A field of your own that repeats the edges or the data, such as `edges`, is not brought up to date by an edit: read `acc.dependencies` and `acc.nodeData` |
+| A key that names no node of the graph     | A fixed input given to `runScc`; no other such key arrives                                                                                                                                                     |
+
+`store.${dep}` at a dependency the node does not declare is Nix's own error, `attribute '…' missing`,
+which `tryEval` does not catch. A question about such a node is no error and answers as if it did not
+exist: with `total` declaring `a` alone, `store.a + (store.b or 0)` leaves `b` out, also where no
+edit has been made. Declare the dependency, in the accessor's own list:
+
+```nix
+dependencies = id: { total = [ "a" "b" ]; }.${id} or [ ];
+```
+
+A node that reads every other node lists every other node, and one that joins the graph later too.
+The guard bounds what is handed over and no more: a `recompute` that closes over another accessor, an
+old store or data that changes between evaluations can still be served a stale value.
+
+**How long a chain may be, and writing an engine of your own.** A chain of dependencies is evaluated
+by recursion, so its length is bounded by the evaluator's `max-call-depth`, and past it the
+evaluation ends in a stack overflow that `tryEval` does not catch. At the default, with one fold per
+node, the reference scheduler serves a chain of 3200 dependencies on upstream Nix and Lix and one of
+2400 on Determinate in a cold evaluation. After an edit at its far end the pass is deeper, because
+every link is also hashed: 700, and 600 on Determinate.
+
+An engine of your own serves less. Two things each hold one call frame more per link: the call that
+guards the reads, and a function between the value and `recompute`, as in `genAttrs domain (id: …)`.
+Write the values as `reference/schedule.nix` does and the second is gone:
+
+| The engine writes (cold chain served)                      | Nix, Lix | Determinate |
+| ---------------------------------------------------------- | -------- | ----------- |
+| `listToAttrs (map (id: { name = id; value = …; }) domain)` | 2400     | 1900        |
+| `genAttrs domain (id: …)`                                  | 1950     | 1600        |
+
+What an engine of your own adds for `recompute` belongs on the accessor, where any field arrives as it
+is. A key it adds to the store does not arrive: `store.limit` is Nix's own missing-attribute error,
+and `store.limit or v` is `v`.
 
 The engine is never stored on the returned context — it is supplied at each entry, so nothing the
 plane carries forward is an evaluator.
@@ -398,7 +436,7 @@ which it must be revisited; `ci/tests/accessor-modes.nix` pins both halves.
 ```bash
 nix develop ./ci --command ci            # run everything, guarded
 nix develop ./ci --command ci byte-parity  # a single suite, guarded
-nix develop ./ci --command ci --tests-process  # the longest chains the reference scheduler serves
+nix develop ./ci --command ci --tests-process  # the longest chains, and what a loop copies
 nix flake check ./ci                     # what CI runs; unguarded
 nix-unit --flake ./ci#tests              # run everything; unguarded
 ```
@@ -407,7 +445,7 @@ nix-unit --flake ./ci#tests              # run everything; unguarded
 `_`-prefixed included — and the remedy is `git add` or a move. The unguarded forms read a
 git-filtered copy of the tree, so an untracked cell is silently absent and the run stays green.
 
-41 suites, 572 tests (`nix-unit --flake ./ci#tests` ⇒ `572/572 successful`). Beyond the migrated content's own, two are the plane's oracles, and one more, `gen-ci-examples`, is gen-harness's examples guard (declared in `ci/tests/examples.nix`, `gen.ci.examples`), holding that `examples/` directory names equal the declared names and that every declared example forces under `deepSeq`:
+42 suites, 593 tests (`nix-unit --flake ./ci#tests` ⇒ `593/593 successful`). Beyond the migrated content's own, two are the plane's oracles, and one more, `gen-ci-examples`, is gen-harness's examples guard (declared in `ci/tests/examples.nix`, `gen.ci.examples`), holding that `examples/` directory names equal the declared names and that every declared example forces under `deepSeq`:
 
 - **`byte-parity`** — the definition, armed: the same input evaluated twice, once with the decision
   forced to nothing-is-clean, compared on the image the admission projection produces wherever

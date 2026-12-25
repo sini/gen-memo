@@ -4,7 +4,8 @@
 # each member's lattice from ⊥ (bottom) until per-member equality (quiescence).
 # In-SCC deps read the CURRENT iterate; external (lower-stratum) deps read the
 # fixed `store`/`higherStrata` — exactly what the merged `store // higherStrata
-# // prev` provides to `recompute`.
+# // prev` provides to `recompute`, narrowed to the members' last values and its declared
+# dependencies (`./reads.nix`).
 #
 # Theory citations:
 #   - Arntzenius 2016 (Datafun Lemma 4): for a GENUINE-join (union/powerset, or
@@ -46,6 +47,7 @@
 { prelude, graph, ... }:
 let
   inherit (import ./hash.nix { }) hashGuarded hashMoved;
+  inherit (import ./reads.nix { }) memberReads scheduleWith;
   inherit (import ./graph-view.nix { }) graphView;
   inherit ((import ./drivers.nix { inherit prelude graph; }).cores) queuedNodes;
 
@@ -54,7 +56,7 @@ let
   # runScc :: ascend -> {
   #   accessor,            # any object exposing .dependencies / .nodeData (topology oracle)
   #   store,               # externals map (lower-stratum / fixed inputs)
-  #   recompute,           # accessor -> store -> id -> value (the node-eval)
+  #   recompute,           # accessor -> store -> id -> value (the node-eval, behind `./reads.nix`)
   #   scc,                 # [id] — the SCC member ids (M)
   #   higherStrata,        # { <id> = value } — already-solved lower-stratum results
   #   lattices,            # per-NODE { bottom; join; maxIter; widen ? null; }
@@ -96,15 +98,24 @@ let
     ];
     open = true;
   };
-  runScc = ascend: runSccRecord (runSccCore ascend);
+  # A key of `store` or `higherStrata` that is no node of the graph is a fixed input of the caller's
+  # and reaches `recompute`; the strata this library assembles hold nodes alone.
+  runScc =
+    ascend:
+    runSccRecord (
+      args:
+      runSccWith (removeAttrs (args.store // args.higherStrata) (
+        (args.accessor.nodes or [ ]) ++ args.scc
+      )) ascend args
+    );
+  runSccCore = runSccWith { };
 
-  runSccCore =
-    ascend: args:
+  runSccWith =
+    inputs: ascend: args:
     let
       inherit (args)
         accessor
         store
-        recompute
         scc
         higherStrata
         lattices
@@ -135,14 +146,21 @@ let
       };
       maxI = prelude.foldl' (acc: m: prelude.max acc lattices.${m}.maxIter) 0 M;
 
+      members = prelude.genAttrs M (memberReads (inputs // members) accessor (store // higherStrata));
+
       # One ascent step — the whole round, which is what the driver takes as `advance`. In-SCC deps
-      # read the current iterate (prev); externals read store / higherStrata. The // merge gives
-      # `recompute` the unified view.
+      # read the current iterate (prev); externals read store / higherStrata, which no round moves, so
+      # each member's share of them is chosen once, before the ascent (`./reads.nix`).
       # PINNED DETAIL 1: widen applies AFTER join, per-member.
       advance =
         prev:
         let
-          cur = prelude.genAttrs M (m: recompute accessor (store // higherStrata // prev) m);
+          round = inputs // prev;
+          cur = builtins.mapAttrs (
+            m:
+            { accessor, outside }:
+            args.recompute accessor (if outside == { } then round else round // outside) m
+          ) members;
         in
         prelude.mapAttrs (
           m: _v:
@@ -329,7 +347,7 @@ let
               # stays explicit; an acyclic stratum is a singleton, so the engine's fix
               # has nothing to close over.
               acc
-              // engine.schedule {
+              // scheduleWith engine {
                 accessor = accessor';
                 inherit recompute;
                 domain = coneMembers;

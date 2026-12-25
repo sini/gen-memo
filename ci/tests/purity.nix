@@ -433,6 +433,7 @@ in
         "lib/hash.nix"
         "lib/merge.nix"
         "lib/provenance.nix"
+        "lib/reads.nix"
         "lib/restabilize.nix"
         "lib/strategies.nix"
         "lib/structural.nix"
@@ -562,13 +563,17 @@ in
     # APPLICATION, so a fifth application added to a file already on the list reds this cell — the
     # direction a deduplicated file-label list absorbs silently, and the reason this cell exists.
     #
-    # The one remaining member is `runScc`'s ascent in `lib/restabilize.nix`, exempt here as a
-    # separate carrier's subject and not as a clean construct. Its removal reds this cell too: the
-    # expectation is non-empty, so unlike every `[ ]` cell in this file it needs no composition
+    # `lib/reads.nix` is where the caller's function is applied: once, for every site that hands it
+    # on, and it binds nothing. The other member is `runScc`'s ascent in `lib/restabilize.nix`,
+    # exempt here as a separate carrier's subject and not as a clean construct. Its removal reds
+    # this cell too: the expectation is non-empty, so unlike every `[ ]` cell in this file it needs no composition
     # partner and a severed subject reds it directly.
     test-node-eval-applications-are-pinned = {
       expr = nodeEvalSites;
-      expected = [ "lib/restabilize.nix" ];
+      expected = [
+        "lib/reads.nix"
+        "lib/restabilize.nix"
+      ];
     };
 
     # The application predicate fires and discriminates all three needles. Its subject is four

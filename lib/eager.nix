@@ -48,6 +48,7 @@
 { prelude, graph, ... }:
 let
   inherit (import ./hash.nix { }) hashGuarded hashMoved;
+  inherit (import ./reads.nix { }) scheduleWith;
   inherit (import ./graph-view.nix { }) graphView;
   inherit ((import ./drivers.nix { inherit prelude graph; }).cores) carriedFixpoint queuedNodes;
 in
@@ -74,7 +75,7 @@ in
       # node is served from `base` = ctx.store, so its hash cannot move and the cut
       # propagates. `store = ctx.store // builtStore` is the §4(B) carry: unmoved and
       # non-cone deps come from the prior store.
-      builtStore = engine.schedule {
+      builtStore = scheduleWith engine {
         accessor = accessor';
         inherit (ctx) recompute;
         domain = rank.order;

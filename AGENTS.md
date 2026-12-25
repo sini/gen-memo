@@ -29,6 +29,15 @@ the plane's read, and the evaluator serves a clean attribute from its own prior 
 form the declaration takes (`get`, or `getRepresentative` for a quotient carrier). The rebuilder content is consumed the way it always was, through
 a caller-supplied `recompute` and an accessor, but it no longer POPULATES anything itself.
 
+★ **`recompute` IS HANDED WHAT ITS NODE DECLARED, AND NOTHING ELSE OF THE GRAPH** (`lib/reads.nix`).
+Reuse is decided from the declared relation, so a read past it is one the decision cannot see. Every
+site that hands a caller's `recompute` to an engine goes through `scheduleWith`, and the loop solver
+takes each member's reads from `memberReads`; a new operation owes the same. `store.${id}` at an
+undeclared node is Nix's own missing-attribute error, which `tryEval` does not catch; another node's
+data or dependencies and the node list are refused by name. The members of one loop see each other,
+declared or not, because the loop is solved as one unit. In that solver nothing may be laid over a
+round once per member: Lix copies both sides of a `//`, and the copy is members x members per round.
+
 ★ **THE FIVE STORE FIXES ARE GONE, AND WHAT REPLACED THEM IS THE SAME MOVE THE WARM FOLD MAKES.**
 `lib/build.nix`'s store was `prelude.fix (s: genAttrs accessor.nodes (id: recompute accessor s id))`
 — a self-referential store bound over the node set and passed INTO the caller's function, which is

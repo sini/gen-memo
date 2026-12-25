@@ -235,6 +235,18 @@ let
   };
 
   queued = fx.queued { inherit genMemo engine; };
+  # a's value under `recompute = read`, over a -> b -> c with x beside it
+  readBy =
+    read:
+    (genMemo.evaluate { } engine {
+      accessor = queued.accessorOf queued.chainEdges queued.weights;
+      recompute = read;
+      hashOf = builtins.toJSON;
+    }).store.a;
+  readRefusal = text: {
+    type = "ThrownError";
+    msg = exactly "gen-memo: `recompute` of \"a\" ${text}";
+  };
   pendingCycleRefusal = ''^gen-memo.propagate: cyclic node\(s\) reachable from this edit's cone: \["a","b"\] .*$'';
   structuralCycleRefusal = ''^gen-memo: structural delta's domain reaches a cycle: \{"cycle":\["a","b"\],.*$'';
 
@@ -313,6 +325,47 @@ in
       test-control-restabilize-answers-with-the-descriptor-carried = {
         expr = (genMemo.restabilize engine queued.pendingCycle "x" { weight = 5; }).store.a;
         expected = 200;
+      };
+    };
+    # What a node's computation is told when it looks past its own data and its declared dependencies.
+    flake.testsError.reads = {
+      test-another-nodes-data-names-the-way-to-read-it = {
+        expr = readBy (
+          a: _: _:
+          a.nodeData "b"
+        );
+        expectedError = readRefusal ''asked for `accessor.nodeData "b"`: a node reads its own nodeData only, because an edit of another node's does not reach it; declare the dependency and read its value'';
+      };
+      test-another-nodes-dependencies-are-refused-by-name = {
+        expr = readBy (
+          a: _: _:
+          a.dependencies "b"
+        );
+        expectedError = readRefusal ''asked for `accessor.dependencies "b"`: a node reads its own dependencies only, because an edit of another node's does not reach it; declare the dependency and read its value'';
+      };
+      test-the-node-list-is-refused-by-name = {
+        expr = readBy (
+          a: _: _:
+          a.nodes
+        );
+        expectedError = readRefusal "asked for `accessor.nodes`: the graph around a node can change without the node being recomputed";
+      };
+      # Nix's own error, which `tryEval` does not contain: the `tryEval` here changes nothing.
+      test-an-undeclared-value-is-nixs-own-error = {
+        expr = builtins.tryEval (
+          readBy (
+            _: store: _:
+            store.x
+          )
+        );
+        expectedError.msg = ".*attribute 'x' missing.*";
+      };
+      test-control-the-declared-twin-answers = {
+        expr = readBy (
+          _: store: id:
+          if id == "a" then store.b else 7
+        );
+        expected = 7;
       };
     };
     flake.testsError.door-checks =

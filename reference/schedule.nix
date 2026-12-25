@@ -29,6 +29,8 @@
   #   base,        # Store — values outside the domain, and the source a reused node is served from
   #   recompute,   # accessor -> Store -> NodeId -> Value — the caller's node computation
   #   isClean,     # NodeId -> Bool — THE PLANE'S DECISION, applied here and computed nowhere near here
+  #   __readsOf,   # not an interface: `lib/reads.nix` hands its guard over apart from `recompute`, so
+  #                # that no call of the plane stays open below it
   # } -> { <id> = value }   # domain-keyed
   #
   # The knot is `prelude.fix`: dependency-order resolution is call-by-need, so a node reading a
@@ -46,6 +48,7 @@
       base,
       recompute,
       isClean,
+      __readsOf ? null,
     }:
     prelude.fix (
       s:
@@ -56,7 +59,16 @@
       builtins.listToAttrs (
         map (id: {
           name = id;
-          value = if isClean id then base.${id} else recompute accessor view id;
+          value =
+            if isClean id then
+              base.${id}
+            else if __readsOf == null then
+              recompute accessor view id
+            else
+              let
+                reads = __readsOf accessor view id;
+              in
+              recompute reads.accessor reads.store id;
         }) domain
       )
     );

@@ -179,6 +179,12 @@ in
         keyed = 0;
         plain = 6;
       }
+      {
+        file = "tests-process.nix";
+        counted = 1;
+        keyed = 0;
+        plain = 1;
+      }
     ];
   };
 
