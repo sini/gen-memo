@@ -16,6 +16,7 @@
   mkCase,
   engine,
   fx,
+  prelude,
   ...
 }:
 let
@@ -594,6 +595,40 @@ let
 in
 {
   flake.tests.eager = {
+    # ===== the order is asked over the edges the gate reads, those inside the cone =====
+    # b reads c and x; an edit of c leaves x outside the cone, so nothing about x can bear on the
+    # push. `strict` stands for an order that refuses an edge leaving the cone it is given.
+    test-the-order-is-asked-over-the-edges-inside-the-cone = {
+      expr =
+        let
+          strict = graph // {
+            coneRank =
+              accessor: cone:
+              if builtins.all (id: builtins.all (d: builtins.elem d cone) (accessor.edges id)) cone then
+                graph.coneRank accessor cone
+              else
+                throw "gen-memo test: an edge leaves the cone";
+          };
+          plane = import ../../lib {
+            inherit prelude;
+            graph = strict;
+          };
+          edges.a = [ "b" ];
+          edges.b = [
+            "c"
+            "x"
+          ];
+          before = queued.cold (queued.chainEdges // edges) { };
+        in
+        (plane.propagateEager engine before { c.weight = 200; }).store;
+      expected = {
+        a = 1211;
+        b = 1210;
+        c = 200;
+        x = 1000;
+      };
+    };
+
     # ===== edits still queued by `applyDelta` / `batch` are part of the push =====
     test-queued-edit-survives-an-unrelated-push = {
       expr = settledAs (queued.cold queued.chainEdges {

@@ -63,7 +63,10 @@ in
       graphOf = graphView accessor';
       cone = prelude.unique (changedIds ++ prelude.concatMap (graph.dependentsOf graphOf) changedIds);
       coneSet = prelude.genAttrs cone (_: true);
-      rank = graph.coneRank graphOf cone;
+      # The gate below reads in-cone edges alone, so those are the edges the order owes.
+      rank = graph.coneRank {
+        edges = id: builtins.filter (d: coneSet ? ${d}) (accessor'.dependencies id);
+      } cone;
 
       # The whole cone is handed to the engine as ONE domain and the eager cut is the
       # DECISION: `isClean` is the plane's answer and `recompute` is not called for a cut
