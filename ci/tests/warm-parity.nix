@@ -6,8 +6,8 @@
 # This suite is the standing instrument for it on the warm fold.
 #
 # Attribute DAGs are derived from integer seeds, never randomly: `a_i` reads `a_j` (j < i) iff
-# (seed + 7i + 3j) mod 3 ≠ 0, so every generated grammar is acyclic by construction and varies with
-# the seed.
+# ((seed * 13 + 7i + 5j + ij) mod 11) mod 3 ≠ 0, so every generated grammar is acyclic by
+# construction, depends genuinely on both `i` and `j`, and yields a distinct topology per seed.
 #
 # WHAT THIS SUITE STRENGTHENED, ON ARRIVAL FROM THE RETIRING LIBRARY, AND WHY IT HAD TO. The property
 # that travelled here ran over a shape with exactly ONE node. That node is the edited one, so it is
@@ -25,6 +25,7 @@
   genScope,
   engine,
   fx,
+  lib,
   ...
 }:
 let
@@ -34,7 +35,9 @@ let
   range = n: builtins.genList (x: x) n;
   aName = i: "a${toString i}";
   n = 8;
-  readsOf = seed: i: builtins.filter (j: modp (seed + 7 * i + 3 * j) 3 != 0) (range i);
+  readsOf =
+    seed: i: builtins.filter (j: modp (modp (seed * 13 + 7 * i + 5 * j + i * j) 11) 3 != 0) (range i);
+  topologyOf = seed: map (readsOf seed) (range n);
 
   # a_i = i + (the edited node's base, at a_0) + the sum of what it reads. The base therefore flows
   # from a_0 up the whole DAG, so an edit to it moves every attribute of the edited node.
@@ -52,11 +55,9 @@ let
     )
     // {
       # The cross-node read. On `node` it is a constant, so no cycle is formed. On `other` it reads
-      # the edited node's TOP attribute and its BOTTOM one, and it needs both: the top exercises the
-      # seeded DAG's depth, but the generator makes `a7` a leaf whenever (seed + 49) mod 3 == 0 —
-      # true for two of the five seeds below, measured — and a leaf `a7` does not depend on the base
-      # at all. `a0` IS the base, so summing it in makes the read move under every seed. Reading the
-      # top alone left this suite's arm silently inert on 2/5 of its domain.
+      # the edited node's TOP attribute (`a7`, exercising the seeded DAG's depth) and its BOTTOM
+      # attribute (`a0`, which carries `base` directly), guaranteeing the read moves under every
+      # seed even if a generated DAG happens to disconnect `a7` from `a0`.
       crossed =
         self: id: if id == "other" then self.get "node" (aName (n - 1)) + self.get "node" (aName 0) else 0;
       # ★ `children` IS DECLARED, NOT OMITTED. `scopeFor` declares no
@@ -115,6 +116,10 @@ let
   probeNames = map aName (range n) ++ [ "crossed" ];
 in
 {
+  _module.args.warmParityFx = {
+    inherit mkCtx seeds probeNames;
+  };
+
   flake.tests.warm-parity = {
     # Reps–Teitelbaum–Demers 1983 soundness: the warm result equals the cold evaluation with the
     # declaration pre-applied, on every attribute of every node, over every seeded grammar.
@@ -133,6 +138,30 @@ in
         ]
       ) seeds;
       expected = true;
+    };
+
+    # THE GENERATOR ACTUALLY VARIES. Every seed yields a distinct attribute DAG topology, and each
+    # seed carries at least one proper non-empty/non-full predecessor subset (confirming genuine
+    # dependence on both `i` and `j`, not a constant row mask repeating mod 3).
+    test-seeds-produce-distinct-topologies = {
+      expr = {
+        distinctCount = builtins.length (lib.unique (map topologyOf seeds));
+        allVaryWithinRow = builtins.all (
+          seed:
+          builtins.any (
+            i:
+            let
+              rs = readsOf seed i;
+              k = builtins.length rs;
+            in
+            k > 0 && k < i
+          ) (range n)
+        ) seeds;
+      };
+      expected = {
+        distinctCount = builtins.length seeds;
+        allVaryWithinRow = true;
+      };
     };
 
     # THE ARM. `other` is not the edited node, so whether it recomputes turns entirely on the cone
